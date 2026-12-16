@@ -2,6 +2,13 @@
 All notable changes to this project will be documented in this file. See [conventional commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 - - -
+## [v0.1.1](https://gitlab.com/HttpAnimations/prune-nas/compare/27f0af284b97f25504b588c65d43a237c329ab69..v0.1.1) - 2026-12-16
+#### Bug Fixes
+- 修复容器运行环境 - ([828d490](https://gitlab.com/HttpAnimations/prune-nas/commit/828d49039ea794dd2252a3fd2c5543cb05748690)) - HttpAnimations
+- 修正 TrueNAS 操作映射 - ([27f0af2](https://gitlab.com/HttpAnimations/prune-nas/commit/27f0af284b97f25504b588c65d43a237c329ab69)) - HttpAnimations
+
+- - -
+
 ## [v0.1.0](https://gitlab.com/HttpAnimations/prune-nas/compare/521bc8ba7e4449149cf2ecdf15444690bb6abd53..v0.1.0) - 2026-12-16
 #### Features
 - 连接安全设置接口 - ([5be0457](https://gitlab.com/HttpAnimations/prune-nas/commit/5be04577ad323bf1dcb7e9d5d0ad94dc5c7ad460)) - HttpAnimations
