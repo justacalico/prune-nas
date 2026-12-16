@@ -22,11 +22,13 @@ abstract class PruneApi {
     String filename,
     List<int> bytes,
   );
+  Future<CertificateProbe> probeCertificate(String serverAddress);
   Future<OperationResult> bootstrap(
     String username,
     String password,
     String serverAddress, [
     String otpToken = '',
+    String certificateFingerprint = '',
   ]);
   Future<OperationResult> runAction(
     String target,

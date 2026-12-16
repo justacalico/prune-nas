@@ -92,6 +92,7 @@ async fn send_test_email(state: &AppState, recipient: &str) -> Result<(), String
         &settings.server_address,
         &settings.owner_username,
         &settings.api_key,
+        &settings.certificate_fingerprint,
     )
     .map_err(|error| error.to_string())?;
     client

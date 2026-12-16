@@ -529,6 +529,20 @@ class AppLocalizationsRu extends AppLocalizations {
       'Введите данные администратора TrueNAS один раз. Prune использует их для создания собственного ограниченного подключения и не хранит пароль администратора.';
 
   @override
+  String get certificateWarningTitle => 'Проверьте сертификат TrueNAS';
+
+  @override
+  String get certificateWarningBody =>
+      'Prune не доверяет этому сертификату автоматически. Сравните отпечаток с данными сертификата в TrueNAS, прежде чем доверять ему.';
+
+  @override
+  String get certificateFingerprint => 'Отпечаток сертификата';
+
+  @override
+  String get trustCertificate =>
+      'Я проверил отпечаток и доверяю этому сертификату';
+
+  @override
   String get adminUser => 'Администратор';
 
   @override

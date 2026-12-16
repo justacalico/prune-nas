@@ -176,6 +176,11 @@ class SettingsPage extends StatelessWidget {
                 label: l10n.serverAddress,
                 value: status?.serverAddress ?? l10n.unknown,
               ),
+              if (status?.certificateFingerprint.isNotEmpty == true)
+                DetailRow(
+                  label: l10n.certificateFingerprint,
+                  value: status!.formattedCertificateFingerprint,
+                ),
               DetailRow(
                 label: l10n.pruneVersion,
                 value: status?.pruneVersion ?? l10n.unknown,

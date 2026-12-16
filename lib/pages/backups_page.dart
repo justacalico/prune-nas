@@ -24,8 +24,8 @@ class BackupsPage extends StatelessWidget {
     );
     if (values != null && context.mounted) {
       await context.read<PruneController>().runAction(
-        'backups',
-        'create-replication',
+        'replications',
+        'create',
         values,
       );
     }

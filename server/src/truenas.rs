@@ -1,10 +1,15 @@
 use futures::{SinkExt, StreamExt};
+use rustls::client::danger::{HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier};
+use rustls::pki_types::{CertificateDer, ServerName, UnixTime};
+use rustls::{DigitallySignedStruct, Error as RustlsError, SignatureScheme};
 use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
 use std::path::Path;
+use std::sync::{Arc, Mutex};
 use tokio::net::TcpStream;
 use tokio::time::{timeout, Duration};
 use tokio_tungstenite::tungstenite::Message;
-use tokio_tungstenite::{MaybeTlsStream, WebSocketStream};
+use tokio_tungstenite::{Connector, MaybeTlsStream, WebSocketStream};
 
 #[derive(Debug, thiserror::Error)]
 pub enum TrueNasError {
@@ -22,22 +27,44 @@ pub struct TrueNasClient {
     endpoint: String,
     username: String,
     api_key: String,
+    certificate_fingerprint: String,
+}
+
+pub struct CertificateProbe {
+    pub fingerprint: String,
+    pub requires_trust: bool,
 }
 
 impl TrueNasClient {
-    pub fn new(server_address: &str, username: &str, api_key: &str) -> Result<Self, TrueNasError> {
+    pub fn new(
+        server_address: &str,
+        username: &str,
+        api_key: &str,
+        certificate_fingerprint: &str,
+    ) -> Result<Self, TrueNasError> {
         if server_address.is_empty() || username.is_empty() || api_key.is_empty() {
             return Err(TrueNasError::NotConfigured);
+        }
+        let certificate_fingerprint = normalize_fingerprint(certificate_fingerprint);
+        if !certificate_fingerprint.is_empty() && !valid_fingerprint(&certificate_fingerprint) {
+            return Err(TrueNasError::Api(
+                "the certificate fingerprint is invalid".into(),
+            ));
         }
         Ok(Self {
             endpoint: normalized_endpoint(server_address),
             username: username.to_string(),
             api_key: api_key.to_string(),
+            certificate_fingerprint,
         })
     }
 
     pub async fn call_many(&self, methods: &[&str]) -> Result<Vec<Value>, TrueNasError> {
-        let mut socket = connect(&self.endpoint).await?;
+        let mut socket = connect(
+            &self.endpoint,
+            pinned_fingerprint(&self.certificate_fingerprint),
+        )
+        .await?;
         authenticate_api_key(&mut socket, &self.username, &self.api_key).await?;
         let mut results = Vec::new();
         for (index, method) in methods.iter().enumerate() {
@@ -47,7 +74,11 @@ impl TrueNasClient {
     }
 
     pub async fn call(&self, method: &str, params: Value) -> Result<Value, TrueNasError> {
-        let mut socket = connect(&self.endpoint).await?;
+        let mut socket = connect(
+            &self.endpoint,
+            pinned_fingerprint(&self.certificate_fingerprint),
+        )
+        .await?;
         authenticate_api_key(&mut socket, &self.username, &self.api_key).await?;
         rpc_call(&mut socket, 2, method, params).await
     }
@@ -70,7 +101,7 @@ impl TrueNasClient {
         let form = reqwest::multipart::Form::new()
             .part("data", reqwest::multipart::Part::text(data.to_string()))
             .part("file", file);
-        let response = http_client()?
+        let response = http_client(pinned_fingerprint(&self.certificate_fingerprint))?
             .post(format!("{}/_upload", self.http_origin()))
             .bearer_auth(&self.api_key)
             .multipart(form)
@@ -85,7 +116,109 @@ impl TrueNasClient {
         if !status.is_success() {
             return Err(TrueNasError::Api(format!("upload failed: {body}")));
         }
-        Ok(serde_json::from_str(&body).unwrap_or_else(|_| json!(body)))
+        let body: Value = serde_json::from_str(&body).unwrap_or_else(|_| json!(body));
+        let Some(job_id) = body.get("job_id").and_then(Value::as_i64) else {
+            return Ok(body);
+        };
+        self.wait_for_job(job_id).await
+    }
+
+    pub async fn realtime(&self) -> Result<Value, TrueNasError> {
+        let mut socket = connect(
+            &self.endpoint,
+            pinned_fingerprint(&self.certificate_fingerprint),
+        )
+        .await?;
+        authenticate_api_key(&mut socket, &self.username, &self.api_key).await?;
+        rpc_call(
+            &mut socket,
+            2,
+            "core.subscribe",
+            json!(["reporting.realtime:{\"interval\":2}"]),
+        )
+        .await?;
+        loop {
+            let frame = timeout(Duration::from_secs(7), socket.next())
+                .await
+                .map_err(|_| {
+                    TrueNasError::Connection("timed out waiting for realtime metrics".into())
+                })?
+                .ok_or_else(|| {
+                    TrueNasError::Connection("connection closed before realtime metrics".into())
+                })?
+                .map_err(|error| TrueNasError::Connection(error.to_string()))?;
+            match frame {
+                Message::Text(frame_text) => {
+                    let value: Value = serde_json::from_str(&frame_text)
+                        .map_err(|error| TrueNasError::Api(error.to_string()))?;
+                    if value.get("method").and_then(Value::as_str) == Some("collection_update") {
+                        let params = value.get("params").cloned().unwrap_or(Value::Null);
+                        let collection = text(&params, &["collection"]);
+                        if collection.starts_with("reporting.realtime") {
+                            return Ok(params.get("fields").cloned().unwrap_or(Value::Null));
+                        }
+                    }
+                }
+                Message::Ping(bytes) => socket
+                    .send(Message::Pong(bytes))
+                    .await
+                    .map_err(|error| TrueNasError::Connection(error.to_string()))?,
+                Message::Close(_) => {
+                    return Err(TrueNasError::Connection(
+                        "connection closed before realtime metrics".into(),
+                    ))
+                }
+                _ => {}
+            }
+        }
+    }
+
+    pub async fn wait_for_job(&self, job_id: i64) -> Result<Value, TrueNasError> {
+        let mut socket = connect(
+            &self.endpoint,
+            pinned_fingerprint(&self.certificate_fingerprint),
+        )
+        .await?;
+        authenticate_api_key(&mut socket, &self.username, &self.api_key).await?;
+        for request_id in 2..242 {
+            let jobs = rpc_call(
+                &mut socket,
+                request_id,
+                "core.get_jobs",
+                json!([[["id", "=", job_id]]]),
+            )
+            .await?;
+            if let Some(job) = jobs.as_array().and_then(|jobs| jobs.first()) {
+                let state = job.get("state").and_then(Value::as_str).unwrap_or_default();
+                match state {
+                    "SUCCESS" => return Ok(job.get("result").cloned().unwrap_or(Value::Null)),
+                    "FAILED" | "ABORTED" => {
+                        let error = job
+                            .get("error")
+                            .and_then(Value::as_str)
+                            .or_else(|| job.get("exception").and_then(Value::as_str))
+                            .unwrap_or("TrueNAS job failed");
+                        return Err(TrueNasError::Api(error.to_string()));
+                    }
+                    _ => {}
+                }
+            }
+            tokio::time::sleep(Duration::from_millis(500)).await;
+        }
+        Err(TrueNasError::Connection(
+            "timed out waiting for TrueNAS job".into(),
+        ))
+    }
+
+    pub async fn download_content(
+        &self,
+        location: &str,
+    ) -> Result<reqwest::Response, TrueNasError> {
+        http_client(pinned_fingerprint(&self.certificate_fingerprint))?
+            .get(location)
+            .send()
+            .await
+            .map_err(|error| TrueNasError::Connection(error.to_string()))
     }
 
     pub async fn download_location(
@@ -123,14 +256,51 @@ impl TrueNasClient {
         origin
     }
 
+    pub async fn probe_certificate(server_address: &str) -> Result<CertificateProbe, TrueNasError> {
+        let endpoint = normalized_endpoint(server_address);
+        if connect(&endpoint, None).await.is_ok() {
+            return Ok(CertificateProbe {
+                fingerprint: String::new(),
+                requires_trust: false,
+            });
+        }
+        let captured = Arc::new(Mutex::new(None));
+        let verification = CertificateVerification {
+            fingerprint: None,
+            observed: Some(captured.clone()),
+        };
+        let connector = certificate_connector(verification)?;
+        let _ = timeout(
+            Duration::from_secs(10),
+            tokio_tungstenite::connect_async_tls_with_config(
+                &endpoint,
+                None,
+                false,
+                Some(connector),
+            ),
+        )
+        .await;
+        let fingerprint = captured.lock().ok().and_then(|value| value.clone());
+        match fingerprint {
+            Some(fingerprint) => Ok(CertificateProbe {
+                fingerprint,
+                requires_trust: true,
+            }),
+            None => Err(TrueNasError::Connection(
+                "could not inspect the server certificate".into(),
+            )),
+        }
+    }
+
     pub async fn create_api_key(
         server_address: &str,
         username: &str,
         password: &str,
         otp_token: Option<&str>,
+        certificate_fingerprint: Option<&str>,
     ) -> Result<String, TrueNasError> {
         let endpoint = normalized_endpoint(server_address);
-        let mut socket = connect(&endpoint).await?;
+        let mut socket = connect(&endpoint, certificate_fingerprint).await?;
         let login = authenticate_password(&mut socket, username, password).await?;
         if response_type(&login) == "OTP_REQUIRED" {
             let Some(token) = otp_token.filter(|value| !value.is_empty()) else {
@@ -162,15 +332,133 @@ impl TrueNasClient {
     }
 }
 
-async fn connect(endpoint: &str) -> Result<Socket, TrueNasError> {
+async fn connect(
+    endpoint: &str,
+    certificate_fingerprint: Option<&str>,
+) -> Result<Socket, TrueNasError> {
+    let connector = certificate_fingerprint
+        .filter(|fingerprint| !fingerprint.is_empty())
+        .map(|fingerprint| {
+            certificate_connector(CertificateVerification {
+                fingerprint: Some(fingerprint.to_string()),
+                observed: None,
+            })
+        })
+        .transpose()?;
     let (socket, _) = timeout(
         Duration::from_secs(10),
-        tokio_tungstenite::connect_async(endpoint),
+        tokio_tungstenite::connect_async_tls_with_config(endpoint, None, false, connector),
     )
     .await
     .map_err(|_| TrueNasError::Connection("connection timed out".into()))?
     .map_err(|e| TrueNasError::Connection(e.to_string()))?;
     Ok(socket)
+}
+
+#[derive(Clone, Debug)]
+struct CertificateVerification {
+    fingerprint: Option<String>,
+    observed: Option<Arc<Mutex<Option<String>>>>,
+}
+
+#[derive(Debug)]
+struct PinnedVerifier {
+    verification: CertificateVerification,
+    algorithms: rustls::crypto::WebPkiSupportedAlgorithms,
+}
+
+impl ServerCertVerifier for PinnedVerifier {
+    fn verify_server_cert(
+        &self,
+        end_entity: &CertificateDer<'_>,
+        _intermediates: &[CertificateDer<'_>],
+        _server_name: &ServerName<'_>,
+        _ocsp_response: &[u8],
+        _now: UnixTime,
+    ) -> Result<ServerCertVerified, RustlsError> {
+        let fingerprint = certificate_fingerprint(end_entity.as_ref());
+        if let Some(captured) = &self.verification.observed {
+            if let Ok(mut stored) = captured.lock() {
+                *stored = Some(fingerprint.clone());
+            }
+        }
+        if let Some(expected) = &self.verification.fingerprint {
+            if normalize_fingerprint(expected) != fingerprint {
+                return Err(RustlsError::General(
+                    "TrueNAS certificate fingerprint does not match".into(),
+                ));
+            }
+        }
+        Ok(ServerCertVerified::assertion())
+    }
+
+    fn verify_tls12_signature(
+        &self,
+        message: &[u8],
+        cert: &CertificateDer<'_>,
+        dss: &DigitallySignedStruct,
+    ) -> Result<HandshakeSignatureValid, RustlsError> {
+        rustls::crypto::verify_tls12_signature(message, cert, dss, &self.algorithms)
+    }
+
+    fn verify_tls13_signature(
+        &self,
+        message: &[u8],
+        cert: &CertificateDer<'_>,
+        dss: &DigitallySignedStruct,
+    ) -> Result<HandshakeSignatureValid, RustlsError> {
+        rustls::crypto::verify_tls13_signature(message, cert, dss, &self.algorithms)
+    }
+
+    fn supported_verify_schemes(&self) -> Vec<SignatureScheme> {
+        self.algorithms.supported_schemes()
+    }
+}
+
+fn certificate_connector(verification: CertificateVerification) -> Result<Connector, TrueNasError> {
+    #[allow(deprecated)]
+    let provider = rustls::crypto::ring::default_provider();
+    let verifier = PinnedVerifier {
+        verification,
+        algorithms: provider.signature_verification_algorithms,
+    };
+    let config = rustls::ClientConfig::builder_with_provider(provider.into())
+        .with_safe_default_protocol_versions()
+        .map_err(|error| TrueNasError::Connection(error.to_string()))?
+        .dangerous()
+        .with_custom_certificate_verifier(Arc::new(verifier))
+        .with_no_client_auth();
+    Ok(Connector::Rustls(Arc::new(config)))
+}
+
+fn certificate_fingerprint(certificate: &[u8]) -> String {
+    Sha256::digest(certificate)
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect()
+}
+
+pub fn normalize_fingerprint(fingerprint: &str) -> String {
+    fingerprint
+        .chars()
+        .filter(|character| !matches!(character, ':' | ' ' | '-'))
+        .collect::<String>()
+        .to_lowercase()
+}
+
+pub fn valid_fingerprint(fingerprint: &str) -> bool {
+    fingerprint.len() == 64
+        && fingerprint
+            .chars()
+            .all(|character| character.is_ascii_hexdigit())
+}
+
+fn pinned_fingerprint(fingerprint: &str) -> Option<&str> {
+    if fingerprint.is_empty() {
+        None
+    } else {
+        Some(fingerprint)
+    }
 }
 
 async fn authenticate_api_key(
@@ -290,9 +578,22 @@ pub fn boolean(value: &Value, keys: &[&str]) -> bool {
         .any(|key| value.get(*key).and_then(Value::as_bool).unwrap_or(false))
 }
 
-fn http_client() -> Result<reqwest::Client, TrueNasError> {
-    reqwest::Client::builder()
-        .user_agent(concat!("prune/", env!("CARGO_PKG_VERSION")))
+fn http_client(certificate_fingerprint: Option<&str>) -> Result<reqwest::Client, TrueNasError> {
+    let builder =
+        reqwest::Client::builder().user_agent(concat!("prune/", env!("CARGO_PKG_VERSION")));
+    let builder = if let Some(fingerprint) = certificate_fingerprint {
+        let connector = certificate_connector(CertificateVerification {
+            fingerprint: Some(fingerprint.to_string()),
+            observed: None,
+        })?;
+        let Connector::Rustls(config) = connector else {
+            return Err(TrueNasError::Connection("TLS configuration failed".into()));
+        };
+        builder.use_preconfigured_tls(config.as_ref().clone())
+    } else {
+        builder
+    };
+    builder
         .build()
         .map_err(|error| TrueNasError::Connection(error.to_string()))
 }
@@ -388,7 +689,7 @@ mod tests {
             })
         })
         .await;
-        let client = TrueNasClient::new(&endpoint, "prune", "key").unwrap();
+        let client = TrueNasClient::new(&endpoint, "prune", "key", "").unwrap();
         let result = client.call("system.info", json!([])).await.unwrap();
         assert_eq!(result["hostname"], "nas");
     }
@@ -412,7 +713,7 @@ mod tests {
             })
         })
         .await;
-        let key = TrueNasClient::create_api_key(&endpoint, "root", "password", None)
+        let key = TrueNasClient::create_api_key(&endpoint, "root", "password", None, None)
             .await
             .unwrap();
         assert_eq!(key, "4-secret");
@@ -433,10 +734,138 @@ mod tests {
             })
         })
         .await;
-        let key = TrueNasClient::create_api_key(&endpoint, "root", "password", Some("123456"))
-            .await
-            .unwrap();
+        let key =
+            TrueNasClient::create_api_key(&endpoint, "root", "password", Some("123456"), None)
+                .await
+                .unwrap();
         assert_eq!(key, "4-secret");
+    }
+
+    #[test]
+    fn certificate_verifier_pins_and_captures_fingerprints() {
+        let certificate = CertificateDer::from(vec![1, 2, 3, 4]);
+        let fingerprint = certificate_fingerprint(certificate.as_ref());
+        let server_name = ServerName::try_from("localhost").unwrap();
+        let now = UnixTime::since_unix_epoch(Duration::from_secs(0));
+        #[allow(deprecated)]
+        let provider = rustls::crypto::ring::default_provider();
+        let matching = PinnedVerifier {
+            verification: CertificateVerification {
+                fingerprint: Some(fingerprint.clone()),
+                observed: None,
+            },
+            algorithms: provider.signature_verification_algorithms,
+        };
+        assert!(matching
+            .verify_server_cert(&certificate, &[], &server_name, &[], now)
+            .is_ok());
+        let mismatched = PinnedVerifier {
+            verification: CertificateVerification {
+                fingerprint: Some("00".repeat(32)),
+                observed: None,
+            },
+            algorithms: provider.signature_verification_algorithms,
+        };
+        assert!(mismatched
+            .verify_server_cert(&certificate, &[], &server_name, &[], now)
+            .is_err());
+        let observed = Arc::new(Mutex::new(None));
+        let capturing = PinnedVerifier {
+            verification: CertificateVerification {
+                fingerprint: None,
+                observed: Some(observed.clone()),
+            },
+            algorithms: provider.signature_verification_algorithms,
+        };
+        assert!(capturing
+            .verify_server_cert(&certificate, &[], &server_name, &[], now)
+            .is_ok());
+        assert_eq!(observed.lock().unwrap().clone(), Some(fingerprint.clone()));
+        assert_eq!(
+            normalize_fingerprint(
+                &fingerprint
+                    .chars()
+                    .enumerate()
+                    .map(|(index, character)| {
+                        if index > 0 && index % 2 == 0 {
+                            format!(":{character}")
+                        } else {
+                            character.to_uppercase().to_string()
+                        }
+                    })
+                    .collect::<String>()
+            ),
+            fingerprint
+        );
+    }
+
+    #[test]
+    fn pinned_http_client_builds() {
+        assert!(http_client(Some(&"ab".repeat(32))).is_ok());
+    }
+
+    #[tokio::test]
+    async fn wait_for_job_polls_until_success() {
+        let endpoint = mock_server(|mut socket| {
+            Box::pin(async move {
+                read_request(&mut socket).await;
+                respond(&mut socket, 1, json!({"response_type":"SUCCESS"})).await;
+                let first = read_request(&mut socket).await;
+                assert_eq!(first["method"], "core.get_jobs");
+                respond(
+                    &mut socket,
+                    2,
+                    json!([{"id": 8, "state": "RUNNING", "progress": {"percent": 40}}]),
+                )
+                .await;
+                read_request(&mut socket).await;
+                respond(
+                    &mut socket,
+                    3,
+                    json!([{"id": 8, "state": "SUCCESS", "result": true}]),
+                )
+                .await;
+            })
+        })
+        .await;
+        let client = TrueNasClient::new(&endpoint, "prune", "key", "").unwrap();
+        assert_eq!(client.wait_for_job(8).await.unwrap(), true);
+    }
+
+    #[tokio::test]
+    async fn realtime_reads_collection_updates() {
+        let endpoint = mock_server(|mut socket| {
+            Box::pin(async move {
+                read_request(&mut socket).await;
+                respond(&mut socket, 1, json!({"response_type":"SUCCESS"})).await;
+                let subscribe = read_request(&mut socket).await;
+                assert_eq!(subscribe["method"], "core.subscribe");
+                assert_eq!(
+                    subscribe["params"][0],
+                    "reporting.realtime:{\"interval\":2}"
+                );
+                respond(&mut socket, 2, json!("subscription-id")).await;
+                socket
+                    .send(Message::Text(
+                        json!({
+                            "jsonrpc":"2.0",
+                            "method":"collection_update",
+                            "params":{
+                                "msg":"added",
+                                "collection":"reporting.realtime",
+                                "fields":{"cpu":{"cpu":{"usage":12.5}}}
+                            }
+                        })
+                        .to_string(),
+                    ))
+                    .await
+                    .unwrap();
+            })
+        })
+        .await;
+        let client = TrueNasClient::new(&endpoint, "prune", "key", "").unwrap();
+        let metrics = client.realtime().await.unwrap();
+        assert_eq!(metrics["cpu"]["cpu"]["usage"], 12.5);
     }
 
     #[tokio::test]
@@ -448,7 +877,7 @@ mod tests {
             })
         })
         .await;
-        let error = TrueNasClient::create_api_key(&endpoint, "root", "password", None)
+        let error = TrueNasClient::create_api_key(&endpoint, "root", "password", None, None)
             .await
             .unwrap_err();
         assert!(error.to_string().contains("one-time password"));

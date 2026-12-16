@@ -77,9 +77,11 @@ void main() {
     final status = ServerStatus.fromJson(const {
       'configured': true,
       'connected': true,
+      'certificate_fingerprint': 'abcdef12abcdef12',
     });
     expect(status.configured, isTrue);
     expect(status.hostname, '');
+    expect(status.formattedCertificateFingerprint, 'abcdef12 abcdef12');
   });
 
   test('demo api operations return deterministic data', () async {
@@ -96,6 +98,7 @@ void main() {
     expect((await api.disableMfa()).ok, isTrue);
     expect((await api.loadDashboard()).status.hostname, 'nas.home');
     expect((await api.listFiles('/')).length, 3);
+    expect((await api.probeCertificate('https://nas')).requiresTrust, isFalse);
     expect((await api.bootstrap('', '', '')).ok, isFalse);
     expect((await api.bootstrap('u', 'p', 's')).ok, isTrue);
     expect((await api.runAction('target', 'action', const {})).ok, isTrue);
@@ -287,6 +290,10 @@ void main() {
       ),
       'GET /root/api/dashboard': http.Response(jsonEncode(dashboard), 200),
       'GET /root/api/files': http.Response(jsonEncode(files), 200),
+      'POST /root/api/bootstrap/certificate': http.Response(
+        jsonEncode({'fingerprint': 'ab' * 32, 'requires_trust': true}),
+        200,
+      ),
       'POST /root/api/bootstrap': http.Response(
         jsonEncode({'ok': true, 'message': 'connected'}),
         200,
@@ -359,7 +366,15 @@ void main() {
       isTrue,
     );
     expect((await api.testNotification('webhook')).ok, isTrue);
-    expect((await api.bootstrap('u', 'p', 's')).ok, isTrue);
+    final probe = await api.probeCertificate('https://nas');
+    expect(probe.requiresTrust, isTrue);
+    expect(probe.fingerprint, 'ab' * 32);
+    expect((await api.bootstrap('u', 'p', 's', '', 'ab' * 32)).ok, isTrue);
+    final bootstrap = client.requests.whereType<http.Request>().firstWhere(
+      (request) => request.url.path == '/root/api/bootstrap',
+    );
+    expect(jsonDecode(bootstrap.body)['trust_certificate'], isTrue);
+    expect(jsonDecode(bootstrap.body)['certificate_fingerprint'], 'ab' * 32);
     expect(
       (await api.runAction('target', 'action', const {'a': 'b'})).ok,
       isTrue,
@@ -378,6 +393,10 @@ void main() {
     final client = FakeHttpClient({
       'GET /api/dashboard': http.Response('failed', 500),
       'GET /api/files': http.Response('failed', 500),
+      'POST /api/bootstrap/certificate': http.Response(
+        jsonEncode({'error': 'bad certificate'}),
+        502,
+      ),
       'POST /api/bootstrap': http.Response(jsonEncode({'message': 'bad'}), 502),
       'POST /api/actions': http.Response(jsonEncode({'message': 'bad'}), 200),
       'POST /api/auth/login': http.Response(jsonEncode({'error': 'bad'}), 401),
@@ -385,6 +404,7 @@ void main() {
     final api = HttpPruneApi(client, baseUri: Uri.parse('http://server'));
     await expectLater(api.loadDashboard(), throwsStateError);
     await expectLater(api.listFiles('/'), throwsStateError);
+    await expectLater(api.probeCertificate('https://nas'), throwsStateError);
     expect((await api.bootstrap('u', 'p', 's')).ok, isFalse);
     expect((await api.runAction('target', 'action', const {})).message, 'bad');
     expect((await api.login('u', 'p')).ok, isFalse);

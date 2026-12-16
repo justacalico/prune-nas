@@ -1,5 +1,21 @@
 import 'package:flutter/material.dart';
 
+class CertificateProbe {
+  final String fingerprint;
+  final bool requiresTrust;
+
+  const CertificateProbe({
+    required this.fingerprint,
+    required this.requiresTrust,
+  });
+
+  factory CertificateProbe.fromJson(Map<String, dynamic> json) =>
+      CertificateProbe(
+        fingerprint: json['fingerprint'] as String? ?? '',
+        requiresTrust: json['requires_trust'] == true,
+      );
+}
+
 class MfaSetup {
   final String secret;
   final String otpauthUrl;
@@ -56,6 +72,7 @@ class ServerStatus {
   final String trueNasVersion;
   final String pruneVersion;
   final String serverAddress;
+  final String certificateFingerprint;
 
   const ServerStatus({
     required this.configured,
@@ -64,7 +81,24 @@ class ServerStatus {
     required this.trueNasVersion,
     required this.pruneVersion,
     required this.serverAddress,
+    this.certificateFingerprint = '',
   });
+
+  String get formattedCertificateFingerprint {
+    final groups = <String>[];
+    for (var index = 0; index < certificateFingerprint.length; index += 8) {
+      final end = index + 8;
+      groups.add(
+        certificateFingerprint.substring(
+          index,
+          end > certificateFingerprint.length
+              ? certificateFingerprint.length
+              : end,
+        ),
+      );
+    }
+    return groups.join(' ');
+  }
 
   factory ServerStatus.fromJson(Map<String, dynamic> json) => ServerStatus(
     configured: json['configured'] == true,
@@ -73,6 +107,7 @@ class ServerStatus {
     trueNasVersion: json['truenas_version'] as String? ?? '',
     pruneVersion: json['prune_version'] as String? ?? '',
     serverAddress: json['server_address'] as String? ?? '',
+    certificateFingerprint: json['certificate_fingerprint'] as String? ?? '',
   );
 }
 
@@ -301,6 +336,7 @@ class HealthInfo {
   final String upsStatus;
   final String upsDetail;
   final List<String> advisories;
+  final int uptimeSeconds;
 
   const HealthInfo({
     required this.cpuModel,
@@ -312,6 +348,7 @@ class HealthInfo {
     required this.upsStatus,
     required this.upsDetail,
     required this.advisories,
+    this.uptimeSeconds = 0,
   });
 }
 
@@ -347,7 +384,7 @@ class DashboardData {
   int get runningJobs => activity.where((item) => item.running).length;
   int get activeAlerts =>
       activity.where((item) => !item.dismissed && item.level != 'info').length;
-  int get uptimeSeconds => 3660;
+  int get uptimeSeconds => health.uptimeSeconds;
 }
 
 class UpdateState {

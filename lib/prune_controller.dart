@@ -202,17 +202,22 @@ class PruneController extends ChangeNotifier {
     return result;
   }
 
+  Future<CertificateProbe> probeCertificate(String serverAddress) =>
+      api.probeCertificate(serverAddress);
+
   Future<OperationResult> bootstrap(
     String username,
     String password,
     String serverAddress, [
     String otpToken = '',
+    String certificateFingerprint = '',
   ]) async {
     final result = await api.bootstrap(
       username,
       password,
       serverAddress,
       otpToken,
+      certificateFingerprint,
     );
     if (result.ok) {
       authState = AuthState(

@@ -101,11 +101,16 @@ class EmptyPruneApi implements PruneApi {
       const OperationResult(false, 'failed');
 
   @override
+  Future<CertificateProbe> probeCertificate(String serverAddress) async =>
+      const CertificateProbe(fingerprint: '', requiresTrust: false);
+
+  @override
   Future<OperationResult> bootstrap(
     String username,
     String password,
     String serverAddress, [
     String otpToken = '',
+    String certificateFingerprint = '',
   ]) async => const OperationResult(false, 'failed');
 
   @override

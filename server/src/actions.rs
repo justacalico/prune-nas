@@ -120,6 +120,7 @@ pub async fn run_action(
                 "recursive": true,
                 "retention_policy": "SOURCE",
                 "auto": false,
+                "name_regex": ".*",
                 "enabled": true
             }]),
         )
@@ -220,6 +221,7 @@ async fn call(state: &AppState, method: &str, params: Value) -> (bool, String) {
         &settings.server_address,
         &settings.owner_username,
         &settings.api_key,
+        &settings.certificate_fingerprint,
     ) {
         Ok(client) => client,
         Err(error) => return (false, error.to_string()),

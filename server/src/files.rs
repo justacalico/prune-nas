@@ -199,7 +199,7 @@ pub async fn download_file(
         Err(error) => return error_response(StatusCode::BAD_GATEWAY, error),
     };
     let upstream =
-        match reqwest::get(location).await {
+        match client.download_content(&location).await {
             Ok(response) if response.status().is_success() => response,
             Ok(response) => return (
                 StatusCode::BAD_GATEWAY,
@@ -337,6 +337,7 @@ async fn client(state: &AppState) -> Result<TrueNasClient, TrueNasError> {
         &settings.server_address,
         &settings.owner_username,
         &settings.api_key,
+        &settings.certificate_fingerprint,
     )
 }
 

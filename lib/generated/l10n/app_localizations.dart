@@ -1111,6 +1111,30 @@ abstract class AppLocalizations {
   /// **'Enter the TrueNAS administrator details once. Prune uses them to create its own limited connection and does not keep your admin password.'**
   String get bootstrapExplanation;
 
+  /// No description provided for @certificateWarningTitle.
+  ///
+  /// In en_GB, this message translates to:
+  /// **'Check the TrueNAS certificate'**
+  String get certificateWarningTitle;
+
+  /// No description provided for @certificateWarningBody.
+  ///
+  /// In en_GB, this message translates to:
+  /// **'Prune does not trust this certificate automatically. Compare the fingerprint with the certificate details in TrueNAS before trusting it.'**
+  String get certificateWarningBody;
+
+  /// No description provided for @certificateFingerprint.
+  ///
+  /// In en_GB, this message translates to:
+  /// **'Certificate fingerprint'**
+  String get certificateFingerprint;
+
+  /// No description provided for @trustCertificate.
+  ///
+  /// In en_GB, this message translates to:
+  /// **'I checked the fingerprint and trust this certificate'**
+  String get trustCertificate;
+
   /// No description provided for @adminUser.
   ///
   /// In en_GB, this message translates to:

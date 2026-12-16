@@ -44,6 +44,7 @@ tokio-tungstenite = { version = "0.24", default-features = false, features = ["c
 include_dir = "0.7"
 mime_guess = "2"
 percent-encoding = "2"
+rustls = { version = "0.23.49", default-features = false, features = ["ring", "std", "tls12", "logging"] }
 
 [dev-dependencies]
 tempfile = "3"

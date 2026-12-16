@@ -16,6 +16,7 @@ pub async fn dashboard(state: &AppState) -> Value {
             "truenas_version": "",
             "prune_version": env!("CARGO_PKG_VERSION"),
             "server_address": settings.server_address,
+            "certificate_fingerprint": settings.certificate_fingerprint,
         }),
     );
     for key in [
@@ -47,6 +48,7 @@ pub async fn dashboard(state: &AppState) -> Value {
         &settings.server_address,
         &settings.owner_username,
         &settings.api_key,
+        &settings.certificate_fingerprint,
     ) {
         Ok(client) => client,
         Err(_) => return Value::Object(out),
@@ -62,19 +64,22 @@ pub async fn dashboard(state: &AppState) -> Value {
         "replication.query",
         "alert.list",
         "ups.config",
+        "disk.temperatures",
         "core.get_jobs",
     ];
-    let responses = match client.call_many(&methods).await {
+    let (responses, realtime) = tokio::join!(client.call_many(&methods), client.realtime());
+    let responses = match responses {
         Ok(responses) => responses,
         Err(_) => return Value::Object(out),
     };
+    let realtime = realtime.unwrap_or(Value::Null);
     let system = responses.first().cloned().unwrap_or(Value::Null);
     let hostname = text(&system, &["hostname"]);
     let version = text(&system, &["version"]);
     let uptime = system
         .get("uptime_seconds")
-        .and_then(Value::as_i64)
-        .unwrap_or(0);
+        .and_then(Value::as_f64)
+        .unwrap_or(0.0) as i64;
     out.insert(
         "status".into(),
         json!({
@@ -84,6 +89,7 @@ pub async fn dashboard(state: &AppState) -> Value {
             "truenas_version": version,
             "prune_version": env!("CARGO_PKG_VERSION"),
             "server_address": settings.server_address,
+            "certificate_fingerprint": settings.certificate_fingerprint,
         }),
     );
     let pools = array(responses.get(1).unwrap_or(&Value::Null)).into_iter().map(|pool| {
@@ -97,23 +103,26 @@ pub async fn dashboard(state: &AppState) -> Value {
             "size": size,
             "used": allocated,
             "free": free,
-            "layout": text(&pool, &["topology", "layout"]),
-            "last_scrub": text(&pool, &["last_scrub", "scan"]),
+            "layout": pool_layout(&pool),
+            "last_scrub": scan_text(&pool),
             "encrypted": boolean(&pool, &["encrypted"]),
-            "errors": integer(&pool, &["errors"]),
+            "errors": 0,
         })
     }).collect::<Vec<_>>();
+    let temperatures = responses.get(10).cloned().unwrap_or(Value::Null);
     let disks = array(responses.get(2).unwrap_or(&Value::Null))
         .into_iter()
         .map(|disk| {
+            let name = text(&disk, &["name", "devname"]);
+            let status = text(&disk, &["status"]).to_lowercase().replace(' ', "-");
             json!({
-                "name": text(&disk, &["name", "devname"]),
+                "name": name,
                 "serial": text(&disk, &["serial"]),
                 "pool": text(&disk, &["pool"]),
-                "status": text(&disk, &["status"]).to_lowercase().replace(' ', "-"),
+                "status": if status.is_empty() { "unknown" } else { &status },
                 "size": integer(&disk, &["size"]),
-                "temperature": integer(&disk, &["temperature"]),
-                "smart_status": text(&disk, &["smart_status", "smart"]).to_lowercase(),
+                "temperature": temperatures.get(&name).and_then(Value::as_i64).unwrap_or(0),
+                "smart_status": "unknown",
             })
         })
         .collect::<Vec<_>>();
@@ -125,7 +134,7 @@ pub async fn dashboard(state: &AppState) -> Value {
                 "path": text(&share, &["path"]),
                 "type": "SMB",
                 "public": boolean(&share, &["guestok"]),
-                "time_machine": boolean(&share, &["timemachine", "time_machine"]),
+                "time_machine": text(&share, &["purpose"]) == "TIMEMACHINE_SHARE",
                 "quota": "",
                 "users": [],
             })
@@ -152,7 +161,7 @@ pub async fn dashboard(state: &AppState) -> Value {
             json!({
                 "id": integer(&vm, &["id"]).to_string(),
                 "name": text(&vm, &["name"]),
-                "status": text(&vm, &["status", "state"]).to_lowercase(),
+                "status": text_path(&vm, &["status", "state"]).to_lowercase(),
                 "cpus": integer(&vm, &["vcpus", "cpus"]),
                 "memory_mb": integer(&vm, &["memory"]),
                 "disk_gb": 0,
@@ -165,11 +174,16 @@ pub async fn dashboard(state: &AppState) -> Value {
         .into_iter()
         .take(100)
         .map(|snapshot| {
+            let id = text(&snapshot, &["id"]);
+            let (dataset, name) = id
+                .split_once('@')
+                .map(|(dataset, name)| (dataset.to_string(), name.to_string()))
+                .unwrap_or((String::new(), id.clone()));
             json!({
-                "id": text(&snapshot, &["id"]),
-                "name": text(&snapshot, &["snapshot_name", "name"]),
-                "dataset": text(&snapshot, &["dataset"]),
-                "created": text(&snapshot, &["created"]),
+                "id": id,
+                "name": name,
+                "dataset": dataset,
+                "created": text_path(&snapshot, &["properties", "creation", "value"]),
                 "recursive": false,
                 "retention": "",
             })
@@ -187,11 +201,11 @@ pub async fn dashboard(state: &AppState) -> Value {
                 "transport": text(&job, &["transport"]).to_lowercase(),
                 "last_run": text(&job, &["last_run"]),
                 "next_run": text(&job, &["next_run"]),
-                "status": text(&job, &["state", "status"]).to_lowercase(),
+                "status": text_path(&job, &["state", "state"]).to_lowercase(),
             })
         })
         .collect::<Vec<_>>();
-    let mut activity = array(responses.get(10).unwrap_or(&Value::Null))
+    let mut activity = array(responses.get(11).unwrap_or(&Value::Null))
         .into_iter()
         .take(50)
         .map(job_activity)
@@ -202,8 +216,34 @@ pub async fn dashboard(state: &AppState) -> Value {
             .take(50)
             .map(alert_activity),
     );
-    let memory_total = integer(&system, &["physmem"]).max(0);
     let cores = integer(&system, &["cores"]);
+    let cpu_percent = number_path(&realtime, &["cpu", "cpu", "usage"]);
+    let memory_total = integer_path(&realtime, &["memory", "physical_memory_total"])
+        .max(integer(&system, &["physmem"]).max(0));
+    let memory_available = integer_path(&realtime, &["memory", "physical_memory_available"]);
+    let memory_used = if memory_available > 0 {
+        memory_total.saturating_sub(memory_available)
+    } else {
+        0
+    };
+    let memory_percent = if memory_total > 0 {
+        memory_used as f64 * 100.0 / memory_total as f64
+    } else {
+        0.0
+    };
+    let network_rate = realtime
+        .get("interfaces")
+        .and_then(Value::as_object)
+        .map(|interfaces| {
+            interfaces
+                .values()
+                .map(|interface| {
+                    number_path(interface, &["received_bytes_rate"])
+                        + number_path(interface, &["sent_bytes_rate"])
+                })
+                .sum::<f64>()
+        })
+        .unwrap_or(0.0);
     out.insert("pools".into(), json!(pools));
     out.insert("disks".into(), json!(disks));
     out.insert("shares".into(), json!(shares));
@@ -213,18 +253,19 @@ pub async fn dashboard(state: &AppState) -> Value {
     out.insert("replications".into(), json!(replications));
     out.insert("activity".into(), json!(activity));
     out.insert("resources".into(), json!({
-        "cpu": {"label":"CPU","value":0,"maximum":100,"display_value":"0%","detail":format!("{} cores", cores)},
-        "memory": {"label":"Memory","value":0,"maximum":memory_total,"display_value":"","detail":""}
+        "cpu": {"label":"CPU","value":cpu_percent,"maximum":100,"display_value":format!("{cpu_percent:.0}%"),"detail":format!("{} cores", cores)},
+        "memory": {"label":"Memory","value":memory_used,"maximum":memory_total,"display_value":format!("{} / {}", format_bytes(memory_used), format_bytes(memory_total)),"detail":""}
     }));
     out.insert(
         "health".into(),
         json!({
             "cpu_model": text(&system, &["model"]),
             "cpu_cores": cores,
-            "cpu_percent": 0,
-            "memory_percent": 0,
-            "memory_text": "",
-            "network_text": "",
+            "cpu_percent": cpu_percent,
+            "memory_percent": memory_percent,
+            "memory_text": format!("{} / {}", format_bytes(memory_used), format_bytes(memory_total)),
+            "network_text": format!("{} network throughput", format_bytes(network_rate as i64)),
+            "uptime_seconds": uptime,
             "ups_status": "Configured",
             "ups_detail": responses.get(9).unwrap_or(&Value::Null).to_string(),
             "advisories": [],
@@ -232,6 +273,100 @@ pub async fn dashboard(state: &AppState) -> Value {
         }),
     );
     Value::Object(out)
+}
+
+fn text_path(value: &Value, path: &[&str]) -> String {
+    let mut current = value;
+    for key in path {
+        let Some(next) = current.get(*key) else {
+            return String::new();
+        };
+        current = next;
+    }
+    current.as_str().unwrap_or_default().to_string()
+}
+
+fn pool_layout(pool: &Value) -> String {
+    let Some(vdevs) = pool
+        .get("topology")
+        .and_then(|topology| topology.get("data"))
+        .and_then(Value::as_array)
+    else {
+        return String::new();
+    };
+    let types = vdevs
+        .iter()
+        .filter_map(|vdev| vdev.get("type").and_then(Value::as_str))
+        .map(str::to_lowercase)
+        .collect::<Vec<_>>();
+    if types.is_empty() {
+        String::new()
+    } else if types.iter().all(|kind| kind == &types[0]) && types.len() > 1 {
+        format!("{} x{}", types[0], types.len())
+    } else {
+        types.join(", ")
+    }
+}
+
+fn scan_text(pool: &Value) -> String {
+    let scan = pool.get("scan").cloned().unwrap_or(Value::Null);
+    let state = text(&scan, &["state"]);
+    if !state.is_empty() {
+        return state.to_lowercase();
+    }
+    "never".into()
+}
+
+fn timestamp_text(value: &Value) -> String {
+    if let Some(milliseconds) = value.get("$date").and_then(Value::as_i64) {
+        return chrono::DateTime::from_timestamp_millis(milliseconds)
+            .map(|date| date.format("%Y-%m-%d %H:%M UTC").to_string())
+            .unwrap_or_default();
+    }
+    text(value, &["$date"])
+}
+
+fn number_path(value: &Value, path: &[&str]) -> f64 {
+    let mut current = value;
+    for key in path {
+        let Some(next) = current.get(*key) else {
+            return 0.0;
+        };
+        current = next;
+    }
+    current.as_f64().unwrap_or(0.0)
+}
+
+fn integer_path(value: &Value, path: &[&str]) -> i64 {
+    let mut current = value;
+    for key in path {
+        let Some(next) = current.get(*key) else {
+            return 0;
+        };
+        current = next;
+    }
+    current
+        .as_i64()
+        .or_else(|| current.as_u64().map(|value| value as i64))
+        .unwrap_or(0)
+}
+
+fn format_bytes(value: i64) -> String {
+    if value <= 0 {
+        return "0 B".into();
+    }
+    let units = ["B", "KiB", "MiB", "GiB", "TiB"];
+    let mut size = value as f64;
+    let mut unit = 0;
+    while size >= 1024.0 && unit < units.len() - 1 {
+        size /= 1024.0;
+        unit += 1;
+    }
+    if unit == 0 {
+        format!("{value} B")
+    } else {
+        format!("{size:.1} {}", units[unit])
+    }
 }
 
 fn string_or_list(value: &Value, key: &str) -> String {
@@ -264,7 +399,7 @@ fn job_activity(job: Value) -> Value {
         "progress": percent.clamp(0, 100),
         "running": running,
         "dismissed": true,
-        "created": text(&job, &["time_started"]),
+        "created": timestamp_text(job.get("time_started").unwrap_or(&Value::Null)),
     })
 }
 
@@ -277,7 +412,7 @@ fn alert_activity(alert: Value) -> Value {
         "progress": 0,
         "running": false,
         "dismissed": boolean(&alert, &["dismissed"]),
-        "created": text(&alert, &["datetime", "created"]),
+        "created": timestamp_text(alert.get("datetime").unwrap_or(&Value::Null)),
     })
 }
 
@@ -313,6 +448,38 @@ mod tests {
         assert_eq!(item["level"], "critical");
         assert_eq!(item["detail"], "target dataset is missing");
         assert_eq!(item["running"], false);
+    }
+
+    #[test]
+    fn truenas_25_10_nested_values_are_mapped() {
+        let snapshot_id = "tank/media@baseline";
+        let (dataset, name) = snapshot_id.split_once('@').unwrap();
+        assert_eq!(dataset, "tank/media");
+        assert_eq!(name, "baseline");
+        let pool = json!({"topology":{"data":[{"type":"RAIDZ1"},{"type":"RAIDZ1"}]},"scan":{"state":null}});
+        assert_eq!(pool_layout(&pool), "raidz1 x2");
+        assert_eq!(scan_text(&pool), "never");
+        let vm = json!({"status":{"state":"STOPPED"}});
+        assert_eq!(text_path(&vm, &["status", "state"]), "STOPPED");
+        assert_eq!(
+            timestamp_text(&json!({"$date": 1797447468000_i64})),
+            "2026-12-16 18:57 UTC"
+        );
+    }
+
+    #[test]
+    fn realtime_metrics_are_read_from_nested_fields() {
+        let metrics = json!({
+            "cpu": {"cpu": {"usage": 12.5}},
+            "memory": {"physical_memory_total": 8192, "physical_memory_available": 2048},
+            "interfaces": {"eth0": {"received_bytes_rate": 1024.0, "sent_bytes_rate": 1024.0}}
+        });
+        assert_eq!(number_path(&metrics, &["cpu", "cpu", "usage"]), 12.5);
+        assert_eq!(
+            integer_path(&metrics, &["memory", "physical_memory_total"]),
+            8192
+        );
+        assert_eq!(format_bytes(6144), "6.0 KiB");
     }
 
     #[test]

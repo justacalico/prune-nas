@@ -526,6 +526,20 @@ class AppLocalizationsEn extends AppLocalizations {
       'Enter the TrueNAS administrator details once. Prune uses them to create its own limited connection and does not keep your admin password.';
 
   @override
+  String get certificateWarningTitle => 'Check the TrueNAS certificate';
+
+  @override
+  String get certificateWarningBody =>
+      'Prune does not trust this certificate automatically. Compare the fingerprint with the certificate details in TrueNAS before trusting it.';
+
+  @override
+  String get certificateFingerprint => 'Certificate fingerprint';
+
+  @override
+  String get trustCertificate =>
+      'I checked the fingerprint and trust this certificate';
+
+  @override
   String get adminUser => 'Administrator user';
 
   @override
@@ -1125,6 +1139,20 @@ class AppLocalizationsEnGb extends AppLocalizationsEn {
   @override
   String get bootstrapExplanation =>
       'Enter the TrueNAS administrator details once. Prune uses them to create its own limited connection and does not keep your admin password.';
+
+  @override
+  String get certificateWarningTitle => 'Check the TrueNAS certificate';
+
+  @override
+  String get certificateWarningBody =>
+      'Prune does not trust this certificate automatically. Compare the fingerprint with the certificate details in TrueNAS before trusting it.';
+
+  @override
+  String get certificateFingerprint => 'Certificate fingerprint';
+
+  @override
+  String get trustCertificate =>
+      'I checked the fingerprint and trust this certificate';
 
   @override
   String get adminUser => 'Administrator user';

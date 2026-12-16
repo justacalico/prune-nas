@@ -22,7 +22,7 @@ use crate::dashboard::dashboard;
 use crate::files::{create_directory, download_file, list_files, upload_file};
 use crate::notifications::{notification_settings, save_notification_settings, test_notification};
 use crate::state::{AppState, StoredSettings};
-use crate::truenas::TrueNasClient;
+use crate::truenas::{normalize_fingerprint, valid_fingerprint, TrueNasClient};
 use crate::updates::check_updates;
 
 static FRONTEND: Dir = include_dir!("$CARGO_MANIFEST_DIR/frontend");
@@ -36,6 +36,13 @@ pub struct BootstrapRequest {
     password: String,
     api_key: Option<String>,
     otp_token: Option<String>,
+    certificate_fingerprint: Option<String>,
+    trust_certificate: Option<bool>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct CertificateProbeRequest {
+    server_address: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -89,6 +96,7 @@ pub fn router(state: AppState) -> Router {
         .route("/api/auth/login", post(login))
         .route("/api/auth/logout", post(logout))
         .route("/api/bootstrap", post(bootstrap))
+        .route("/api/bootstrap/certificate", post(probe_certificate))
         .merge(protected)
         .fallback(static_file)
         .with_state(state)
@@ -167,11 +175,76 @@ async fn load_dashboard(State(state): State<AppState>) -> Json<Value> {
     Json(dashboard(&state).await)
 }
 
+fn insecure_transport_explicit(address: &str) -> bool {
+    address.starts_with("http://") || address.starts_with("ws://")
+}
+
+async fn probe_certificate(
+    State(state): State<AppState>,
+    Json(input): Json<CertificateProbeRequest>,
+) -> Response {
+    if state.settings.read().await.configured() {
+        return (
+            StatusCode::FORBIDDEN,
+            Json(json!({"ok": false, "error": "Prune is already configured"})),
+        )
+            .into_response();
+    }
+    if !state.config.dev_mode && insecure_transport_explicit(&input.server_address) {
+        return (
+            StatusCode::BAD_REQUEST,
+            Json(json!({"ok": false, "error": "use the TrueNAS HTTPS address"})),
+        )
+            .into_response();
+    }
+    match TrueNasClient::probe_certificate(&input.server_address).await {
+        Ok(probe) => Json(json!({
+            "ok": true,
+            "fingerprint": probe.fingerprint,
+            "requires_trust": probe.requires_trust,
+        }))
+        .into_response(),
+        Err(error) => (
+            StatusCode::BAD_GATEWAY,
+            Json(json!({"ok": false, "error": error.to_string()})),
+        )
+            .into_response(),
+    }
+}
+
 async fn bootstrap(State(state): State<AppState>, Json(input): Json<BootstrapRequest>) -> Response {
     if state.settings.read().await.configured() {
         return (
             StatusCode::FORBIDDEN,
             Json(json!({"ok": false, "error": "Prune is already configured"})),
+        )
+            .into_response();
+    }
+    let certificate_fingerprint = input
+        .certificate_fingerprint
+        .as_deref()
+        .map(normalize_fingerprint)
+        .unwrap_or_default();
+    if !certificate_fingerprint.is_empty() {
+        if input.trust_certificate != Some(true) {
+            return (
+                StatusCode::BAD_REQUEST,
+                Json(json!({"ok": false, "error": "confirm the certificate before trusting it"})),
+            )
+                .into_response();
+        }
+        if !valid_fingerprint(&certificate_fingerprint) {
+            return (
+                StatusCode::BAD_REQUEST,
+                Json(json!({"ok": false, "error": "the certificate fingerprint is invalid"})),
+            )
+                .into_response();
+        }
+    }
+    if !state.config.dev_mode && insecure_transport_explicit(&input.server_address) {
+        return (
+            StatusCode::BAD_REQUEST,
+            Json(json!({"ok": false, "error": "use the TrueNAS HTTPS address"})),
         )
             .into_response();
     }
@@ -183,6 +256,7 @@ async fn bootstrap(State(state): State<AppState>, Json(input): Json<BootstrapReq
             &input.username,
             &input.password,
             input.otp_token.as_deref(),
+            pinned_bootstrap_fingerprint(&certificate_fingerprint),
         )
         .await
         {
@@ -196,7 +270,12 @@ async fn bootstrap(State(state): State<AppState>, Json(input): Json<BootstrapReq
             }
         }
     };
-    let client = match TrueNasClient::new(&input.server_address, &input.username, &api_key) {
+    let client = match TrueNasClient::new(
+        &input.server_address,
+        &input.username,
+        &api_key,
+        &certificate_fingerprint,
+    ) {
         Ok(client) => client,
         Err(error) => {
             return (
@@ -227,6 +306,7 @@ async fn bootstrap(State(state): State<AppState>, Json(input): Json<BootstrapReq
     let next = StoredSettings {
         server_address: input.server_address,
         api_key,
+        certificate_fingerprint,
         owner_username: input.username.clone(),
         owner_password_hash: password_hash,
         session_key: if current.session_key.is_empty() {
@@ -383,6 +463,14 @@ fn authenticated_user(
             .filter(|user| user == &settings.owner_username)
     } else {
         None
+    }
+}
+
+fn pinned_bootstrap_fingerprint(fingerprint: &str) -> Option<&str> {
+    if fingerprint.is_empty() {
+        None
+    } else {
+        Some(fingerprint)
     }
 }
 
@@ -616,6 +704,59 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn certificate_probe_reports_plain_websocket_as_trusted_transport() {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        tokio::spawn(async move {
+            let (stream, _) = listener.accept().await.unwrap();
+            let _socket = accept_async(stream).await.unwrap();
+        });
+        let (state, _dir) = state().await;
+        let response = router(state)
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/bootstrap/certificate")
+                    .header(header::CONTENT_TYPE, "application/json")
+                    .body(Body::from(
+                        json!({"server_address": format!("ws://{address}")}).to_string(),
+                    ))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        let body = response_body(response).await;
+        assert_eq!(body["requires_trust"], false);
+    }
+
+    #[tokio::test]
+    async fn bootstrap_requires_certificate_confirmation() {
+        let (state, _dir) = state().await;
+        let response = router(state)
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/bootstrap")
+                    .header(header::CONTENT_TYPE, "application/json")
+                    .body(Body::from(
+                        json!({
+                            "server_address": "wss://nas",
+                            "username": "owner",
+                            "password": "correct horse",
+                            "api_key": "1-key",
+                            "certificate_fingerprint": "ab".repeat(32)
+                        })
+                        .to_string(),
+                    ))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+    }
+
+    #[tokio::test]
     async fn bootstrap_with_manual_key_creates_a_session() {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let address = listener.local_addr().unwrap();
@@ -652,7 +793,9 @@ mod tests {
             "server_address": format!("ws://{address}"),
             "username": "owner",
             "password": "correct horse",
-            "api_key": "1-key"
+            "api_key": "1-key",
+            "certificate_fingerprint": "AB".repeat(32),
+            "trust_certificate": true
         });
         let response = router(state.clone())
             .oneshot(
@@ -675,6 +818,10 @@ mod tests {
             .to_string();
         assert!(cookie.contains(SESSION_COOKIE));
         assert!(state.settings.read().await.configured());
+        assert_eq!(
+            state.settings.read().await.certificate_fingerprint,
+            "ab".repeat(32)
+        );
 
         let auth_cookie = cookie.split(';').next().unwrap();
         let response = router(state)

@@ -527,6 +527,20 @@ class AppLocalizationsGa extends AppLocalizations {
       'Cuir isteach sonraí riarthóra TrueNAS uair amháin. Úsáideann Prune iad chun a cheangal teoranta féin a chruthú agus ní choinníonn sé do phasfhocal riarthóra.';
 
   @override
+  String get certificateWarningTitle => 'Seiceáil teastas TrueNAS';
+
+  @override
+  String get certificateWarningBody =>
+      'Ní iontaobhaíonn Prune an teastas seo go huathoibríoch. Cuir an méarlorg seo i gcomparáid le sonraí teastais TrueNAS sula gcuirfidh tú muinín ann.';
+
+  @override
+  String get certificateFingerprint => 'Méarlorg an teastais';
+
+  @override
+  String get trustCertificate =>
+      'Sheiceáil mé an méarlorg agus tá muinín agam as an teastas seo';
+
+  @override
   String get adminUser => 'Riarthóir';
 
   @override

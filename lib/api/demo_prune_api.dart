@@ -237,6 +237,7 @@ class DemoPruneApi implements PruneApi {
     upsStatus: 'Online',
     upsDetail: '98% · 41 minutes remaining',
     advisories: ['nvme0n1 has SMART warnings', 'fast is degraded'],
+    uptimeSeconds: 3660,
   );
 
   static DashboardData dashboard({bool setupComplete = true}) => DashboardData(
@@ -370,11 +371,18 @@ class DemoPruneApi implements PruneApi {
       const OperationResult(true, 'disabled');
 
   @override
+  Future<CertificateProbe> probeCertificate(String serverAddress) async {
+    if (serverAddress.isEmpty) throw StateError('missing-address');
+    return const CertificateProbe(fingerprint: '', requiresTrust: false);
+  }
+
+  @override
   Future<OperationResult> bootstrap(
     String username,
     String password,
     String serverAddress, [
     String otpToken = '',
+    String certificateFingerprint = '',
   ]) async {
     if (username.isEmpty || password.isEmpty || serverAddress.isEmpty) {
       return const OperationResult(false, 'missing');

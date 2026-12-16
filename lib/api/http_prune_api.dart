@@ -150,11 +150,26 @@ class HttpPruneApi implements PruneApi {
   }
 
   @override
+  Future<CertificateProbe> probeCertificate(String serverAddress) async {
+    final response = await client.post(
+      _uri('/api/bootstrap/certificate'),
+      headers: {'content-type': 'application/json'},
+      body: jsonEncode({'server_address': serverAddress}),
+    );
+    final body = jsonDecode(response.body) as Map<String, dynamic>;
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw StateError(body['error'] as String? ?? 'Certificate check failed');
+    }
+    return CertificateProbe.fromJson(body);
+  }
+
+  @override
   Future<OperationResult> bootstrap(
     String username,
     String password,
     String serverAddress, [
     String otpToken = '',
+    String certificateFingerprint = '',
   ]) async {
     final response = await client.post(
       _uri('/api/bootstrap'),
@@ -164,12 +179,14 @@ class HttpPruneApi implements PruneApi {
         'password': password,
         'server_address': serverAddress,
         'otp_token': otpToken,
+        'certificate_fingerprint': certificateFingerprint,
+        'trust_certificate': certificateFingerprint.isNotEmpty,
       }),
     );
     final body = jsonDecode(response.body) as Map<String, dynamic>;
     return OperationResult(
       response.statusCode < 300,
-      body['message'] as String? ?? '',
+      body['error'] as String? ?? body['message'] as String? ?? '',
     );
   }
 
@@ -281,6 +298,7 @@ DashboardData parseDashboard(Map<String, dynamic> json) {
       upsDetail: healthJson['ups_detail'] as String? ?? '',
       advisories: (healthJson['advisories'] as List<dynamic>? ?? const [])
           .cast<String>(),
+      uptimeSeconds: healthJson['uptime_seconds'] as int? ?? 0,
     ),
   );
 }

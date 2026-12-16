@@ -1,8 +1,38 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prune/api/demo_prune_api.dart';
+import 'package:prune/api/models.dart';
 
 import 'test_harness.dart';
+
+class UntrustedCertificateApi extends DemoPruneApi {
+  UntrustedCertificateApi() : super(configured: false);
+
+  static const fingerprint =
+      '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
+  int bootstrapCalls = 0;
+  String trustedFingerprint = '';
+
+  @override
+  Future<CertificateProbe> probeCertificate(String serverAddress) async =>
+      const CertificateProbe(fingerprint: fingerprint, requiresTrust: true);
+
+  @override
+  Future<OperationResult> bootstrap(
+    String username,
+    String password,
+    String serverAddress, [
+    String otpToken = '',
+    String certificateFingerprint = '',
+  ]) async {
+    bootstrapCalls += 1;
+    trustedFingerprint = certificateFingerprint;
+    if (certificateFingerprint.isEmpty) {
+      return const OperationResult(false, 'untrusted');
+    }
+    return const OperationResult(true, 'connected');
+  }
+}
 
 void main() {
   testWidgets('setup validates and reports a failed connection', (
@@ -31,6 +61,26 @@ void main() {
     await tester.enterText(find.byType(TextField).at(2), 'password');
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
+    await finishSurfaceSize(tester);
+  });
+
+  testWidgets('setup asks before trusting a self signed certificate', (
+    tester,
+  ) async {
+    final api = UntrustedCertificateApi();
+    await pumpPrune(tester, api: api);
+    await tapText(tester, 'Continue');
+    expect(find.text('Check the TrueNAS certificate'), findsOneWidget);
+    expect(api.bootstrapCalls, 0);
+    final continueButton = tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, 'Continue'),
+    );
+    expect(continueButton.onPressed, isNull);
+    await tester.tap(find.byType(CheckboxListTile));
+    await tester.pumpAndSettle();
+    await tapText(tester, 'Continue');
+    expect(api.bootstrapCalls, 1);
+    expect(api.trustedFingerprint, UntrustedCertificateApi.fingerprint);
     await finishSurfaceSize(tester);
   });
 

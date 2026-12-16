@@ -11,6 +11,7 @@ use crate::config::Config;
 pub struct StoredSettings {
     pub server_address: String,
     pub api_key: String,
+    pub certificate_fingerprint: String,
     pub owner_username: String,
     pub owner_password_hash: String,
     pub email_webhook: String,

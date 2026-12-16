@@ -516,6 +516,19 @@ class AppLocalizationsZh extends AppLocalizations {
       '只需输入一次 TrueNAS 管理员信息。Prune 会用它创建自己的受限连接，不会保留你的管理员密码。';
 
   @override
+  String get certificateWarningTitle => '检查 TrueNAS 证书';
+
+  @override
+  String get certificateWarningBody =>
+      'Prune 不会自动信任此证书。请先在 TrueNAS 的证书详情中核对此指纹。';
+
+  @override
+  String get certificateFingerprint => '证书指纹';
+
+  @override
+  String get trustCertificate => '我已核对指纹并信任此证书';
+
+  @override
   String get adminUser => '管理员用户';
 
   @override
