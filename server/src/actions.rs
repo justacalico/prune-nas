@@ -68,7 +68,7 @@ pub async fn run_action(
             return call(
                 state,
                 "pool.snapshot.rollback",
-                json!([name, {"recursive":true,"force":true}]),
+                json!([name, {"recursive":false,"recursive_clones":false,"force":false,"recursive_rollback":false}]),
             )
             .await;
         }
@@ -108,13 +108,22 @@ pub async fn run_action(
         let name = text_value(&values, "name");
         let source = text_value(&values, "source");
         let target_dataset = text_value(&values, "target");
+        let transport = text_value(&values, "transport");
+        let transport = if transport.is_empty() {
+            "LOCAL".into()
+        } else {
+            transport.to_uppercase().replace(' ', "")
+        };
+        if !matches!(transport.as_str(), "LOCAL" | "SSH" | "SSH+NETCAT") {
+            return (false, "use a LOCAL, SSH or SSH+NETCAT transport".into());
+        }
         return call(
             state,
             "replication.create",
             json!([{
                 "name": name,
                 "direction": "PUSH",
-                "transport": "LOCAL",
+                "transport": transport,
                 "source_datasets": [source],
                 "target_dataset": target_dataset,
                 "recursive": true,
@@ -147,10 +156,20 @@ pub async fn run_action(
         let pool = text_value(&values, "pool");
         let name = text_value(&values, "name");
         let dataset = format!("{pool}/{name}");
+        let quota = match parse_quota(&text_value(&values, "quota")) {
+            Ok(quota) => quota,
+            Err(error) => return (false, error),
+        };
+        let mut dataset_options = serde_json::Map::new();
+        dataset_options.insert("name".into(), json!(dataset));
+        dataset_options.insert("comments".into(), json!("Created by Prune"));
+        if let Some(quota) = quota {
+            dataset_options.insert("quota".into(), json!(quota));
+        }
         let created = call(
             state,
             "pool.dataset.create",
-            json!([{"name": dataset, "comments": "Created by Prune"}]),
+            json!([Value::Object(dataset_options)]),
         )
         .await;
         if !created.0 {
@@ -163,7 +182,6 @@ pub async fn run_action(
                 "name": name,
                 "path": format!("/mnt/{pool}/{name}"),
                 "purpose": "DEFAULT_SHARE",
-                "guestok": false,
                 "enabled": true
             }]),
         )
@@ -207,6 +225,37 @@ pub async fn run_action(
     )
 }
 
+fn parse_quota(input: &str) -> Result<Option<i64>, String> {
+    let input = input.trim();
+    if input.is_empty() {
+        return Ok(None);
+    }
+    let split = input
+        .find(|character: char| character.is_ascii_alphabetic())
+        .unwrap_or(input.len());
+    let amount = input[..split]
+        .trim()
+        .parse::<f64>()
+        .map_err(|_| "enter a quota such as 2 TiB or 500 GiB".to_string())?;
+    if amount <= 0.0 {
+        return Err("enter a positive quota".into());
+    }
+    let unit = input[split..].trim().to_ascii_lowercase().replace(' ', "");
+    let multiplier = match unit.as_str() {
+        "" | "b" => 1.0,
+        "k" | "kb" | "kib" => 1024.0,
+        "m" | "mb" | "mib" => 1024.0_f64.powi(2),
+        "g" | "gb" | "gib" => 1024.0_f64.powi(3),
+        "t" | "tb" | "tib" => 1024.0_f64.powi(4),
+        _ => return Err("enter a quota such as 2 TiB or 500 GiB".into()),
+    };
+    let bytes = (amount * multiplier) as i64;
+    if bytes < 1024 * 1024 * 1024 {
+        return Err("TrueNAS quotas must be at least 1 GiB".into());
+    }
+    Ok(Some(bytes))
+}
+
 fn text_value(values: &Value, key: &str) -> String {
     values
         .get(key)
@@ -240,7 +289,6 @@ mod tests {
     use futures::{SinkExt, StreamExt};
     use tempfile::TempDir;
     use tokio::net::TcpStream;
-    use tokio::sync::oneshot;
     use tokio_tungstenite::tungstenite::Message;
     use tokio_tungstenite::{accept_async, WebSocketStream};
 
@@ -280,35 +328,54 @@ mod tests {
         }
     }
 
-    async fn action_request(target: &str, action: &str, values: Value) -> ((bool, String), Value) {
+    async fn action_requests(
+        target: &str,
+        action: &str,
+        values: Value,
+        calls: usize,
+    ) -> ((bool, String), Vec<Value>) {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let address = listener.local_addr().unwrap();
-        let (sender, receiver) = oneshot::channel();
+        let (sender, mut receiver) = tokio::sync::mpsc::unbounded_channel();
         tokio::spawn(async move {
-            let (stream, _) = listener.accept().await.unwrap();
-            let mut socket = accept_async(stream).await.unwrap();
-            let auth = read_request(&mut socket).await;
-            assert_eq!(auth["method"], "auth.login_ex");
-            socket
-                .send(Message::Text(
-                    json!({"jsonrpc":"2.0","id":1,"result":{"response_type":"SUCCESS"}})
-                        .to_string(),
-                ))
-                .await
-                .unwrap();
-            let request = read_request(&mut socket).await;
-            let id = request["id"].as_i64().unwrap();
-            socket
-                .send(Message::Text(
-                    json!({"jsonrpc":"2.0","id":id,"result":true}).to_string(),
-                ))
-                .await
-                .unwrap();
-            let _ = sender.send(request);
+            for _ in 0..calls {
+                let (stream, _) = listener.accept().await.unwrap();
+                let sender = sender.clone();
+                tokio::spawn(async move {
+                    let mut socket = accept_async(stream).await.unwrap();
+                    let auth = read_request(&mut socket).await;
+                    assert_eq!(auth["method"], "auth.login_ex");
+                    socket
+                        .send(Message::Text(
+                            json!({"jsonrpc":"2.0","id":1,"result":{"response_type":"SUCCESS"}})
+                                .to_string(),
+                        ))
+                        .await
+                        .unwrap();
+                    let request = read_request(&mut socket).await;
+                    let id = request["id"].as_i64().unwrap();
+                    socket
+                        .send(Message::Text(
+                            json!({"jsonrpc":"2.0","id":id,"result":true}).to_string(),
+                        ))
+                        .await
+                        .unwrap();
+                    let _ = sender.send(request);
+                });
+            }
         });
         let (state, _dir) = state(&format!("ws://{address}")).await;
         let result = run_action(&state, target, action, values).await;
-        (result, receiver.await.unwrap())
+        let mut requests = Vec::new();
+        for _ in 0..calls {
+            requests.push(receiver.recv().await.unwrap());
+        }
+        (result, requests)
+    }
+
+    async fn action_request(target: &str, action: &str, values: Value) -> ((bool, String), Value) {
+        let (result, mut requests) = action_requests(target, action, values, 1).await;
+        (result, requests.remove(0))
     }
 
     #[tokio::test]
@@ -346,6 +413,56 @@ mod tests {
         assert!(result.0);
         assert_eq!(request["method"], "replication.run");
         assert_eq!(request["params"][0], 9);
+    }
+
+    #[test]
+    fn quota_values_are_parsed_for_truenas() {
+        assert_eq!(parse_quota("").unwrap(), None);
+        assert_eq!(parse_quota("2 TiB").unwrap(), Some(2 * 1024_i64.pow(4)));
+        assert_eq!(parse_quota("1.5 GiB").unwrap(), Some(1610612736));
+        assert!(parse_quota("512 MiB").is_err());
+        assert!(parse_quota("lots").is_err());
+    }
+
+    #[tokio::test]
+    async fn snapshot_rollback_does_not_destroy_newer_snapshots_by_default() {
+        let (result, request) =
+            action_request("snapshot:tank/data@before", "rollback", json!({})).await;
+        assert!(result.0);
+        assert_eq!(request["method"], "pool.snapshot.rollback");
+        assert_eq!(request["params"][1]["recursive"], false);
+        assert_eq!(request["params"][1]["force"], false);
+    }
+
+    #[tokio::test]
+    async fn replication_creation_preserves_the_selected_transport() {
+        let (result, request) = action_request(
+            "replications",
+            "create",
+            json!({"name":"copy","source":"tank/media","target":"tank/copy","transport":"ssh"}),
+        )
+        .await;
+        assert!(result.0);
+        assert_eq!(request["method"], "replication.create");
+        assert_eq!(request["params"][0]["transport"], "SSH");
+        assert_eq!(request["params"][0]["name_regex"], ".*");
+    }
+
+    #[tokio::test]
+    async fn folder_creation_uses_dataset_quota_and_current_smb_shape() {
+        let (result, requests) = action_requests(
+            "folders",
+            "create-folder",
+            json!({"pool":"tank","name":"media","quota":"2 GiB"}),
+            2,
+        )
+        .await;
+        assert!(result.0);
+        assert_eq!(requests[0]["method"], "pool.dataset.create");
+        assert_eq!(requests[0]["params"][0]["quota"], 2147483648_i64);
+        assert_eq!(requests[1]["method"], "sharing.smb.create");
+        assert!(requests[1]["params"][0].get("guestok").is_none());
+        assert_eq!(requests[1]["params"][0]["purpose"], "DEFAULT_SHARE");
     }
 
     #[tokio::test]
