@@ -9,3 +9,23 @@ This is Prune, a local-first command deck for TrueNAS.
 - Keep all user-facing strings in the localization system.
 - Use the TrueNAS JSON-RPC WebSocket API instead of scraping or shell access wherever possible.
 - Keep Prune local-first. Do not add a required cloud service, account system or license check.
+- Do not commit Android signing material, secrets or local server data.
+- Commit messages use Conventional Commits. The type is English and the description is Simplified Chinese.
+
+Verification commands:
+
+```bash
+flutter analyze --no-pub
+flutter test --no-pub --coverage
+cargo fmt --manifest-path server/Cargo.toml -- --check
+cargo clippy --manifest-path server/Cargo.toml --all-targets -- -D warnings
+cargo test --manifest-path server/Cargo.toml
+```
+
+Landing page verification:
+
+```bash
+cd landing
+flutter analyze --no-pub
+flutter test --no-pub
+```
