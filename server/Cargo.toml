@@ -39,7 +39,7 @@ totp-rs = { version = "5", features = ["qr", "gen_secret"] }
 base64 = "0.22"
 hmac = "0.12"
 sha2 = "0.10"
-reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "multipart", "rustls-tls", "stream"] }
 tokio-tungstenite = { version = "0.24", default-features = false, features = ["connect", "rustls-tls-webpki-roots"] }
 include_dir = "0.7"
 mime_guess = "2"

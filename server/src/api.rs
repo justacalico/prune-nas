@@ -1,5 +1,5 @@
 use axum::body::Body;
-use axum::extract::{Query, State};
+use axum::extract::State;
 use axum::http::{header, HeaderValue, Request, StatusCode};
 use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
@@ -19,6 +19,8 @@ use crate::auth::{
     cookie_value, hash_password, issue_session, verify_password, verify_session, verify_totp,
 };
 use crate::dashboard::dashboard;
+use crate::files::{create_directory, download_file, list_files, upload_file};
+use crate::notifications::{notification_settings, save_notification_settings, test_notification};
 use crate::state::{AppState, StoredSettings};
 use crate::truenas::TrueNasClient;
 use crate::updates::check_updates;
@@ -62,17 +64,20 @@ pub struct ActionRequest {
     values: Value,
 }
 
-#[derive(Debug, Deserialize)]
-pub struct FileQuery {
-    path: Option<String>,
-}
-
 pub fn router(state: AppState) -> Router {
     let protected = Router::new()
         .route("/api/dashboard", get(load_dashboard))
         .route("/api/actions", post(action))
-        .route("/api/files", get(files))
+        .route("/api/files", get(list_files))
+        .route("/api/files/mkdir", post(create_directory))
+        .route("/api/files/upload", post(upload_file))
+        .route("/api/files/download", get(download_file))
         .route("/api/update-check", get(update_check))
+        .route(
+            "/api/notifications",
+            get(notification_settings).post(save_notification_settings),
+        )
+        .route("/api/notifications/test", post(test_notification))
         .route("/api/security/password", post(change_password))
         .route("/api/security/mfa/start", post(start_mfa))
         .route("/api/security/mfa/enable", post(enable_mfa))
@@ -244,39 +249,6 @@ async fn bootstrap(State(state): State<AppState>, Json(input): Json<BootstrapReq
 async fn action(State(state): State<AppState>, Json(input): Json<ActionRequest>) -> Json<Value> {
     let (success, message) = run_action(&state, &input.target, &input.action, input.values).await;
     Json(json!({"success": success, "message": message}))
-}
-
-async fn files(State(state): State<AppState>, Query(query): Query<FileQuery>) -> Response {
-    let settings = state.settings.read().await.clone();
-    let client = match TrueNasClient::new(
-        &settings.server_address,
-        &settings.owner_username,
-        &settings.api_key,
-    ) {
-        Ok(client) => client,
-        Err(error) => {
-            return (
-                StatusCode::BAD_REQUEST,
-                Json(json!({"error": error.to_string()})),
-            )
-                .into_response()
-        }
-    };
-    let path = query.path.unwrap_or_else(|| "/mnt".into());
-    match client
-        .call(
-            "filesystem.listdir",
-            json!([path, [], {"limit": 1000, "order_by": ["name"]}]),
-        )
-        .await
-    {
-        Ok(files) => Json(files).into_response(),
-        Err(error) => (
-            StatusCode::BAD_GATEWAY,
-            Json(json!({"error": error.to_string()})),
-        )
-            .into_response(),
-    }
 }
 
 async fn change_password(

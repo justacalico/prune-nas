@@ -583,4 +583,13 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get disableMfa => '停用 MFA';
+
+  @override
+  String get emailRecipient => '电子邮件收件人';
+
+  @override
+  String get webhookUrl => 'Webhook 地址';
+
+  @override
+  String get test => '测试';
 }

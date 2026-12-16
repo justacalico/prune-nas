@@ -3,6 +3,8 @@ pub mod api;
 pub mod auth;
 pub mod config;
 pub mod dashboard;
+pub mod files;
+pub mod notifications;
 pub mod state;
 pub mod truenas;
 pub mod updates;

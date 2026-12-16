@@ -194,4 +194,8 @@
   "authenticationCode": "Cód fíordheimhnithe",
   "enable": "Cumasaigh",
   "disableMfa": "Díchumasaigh MFA"
+,
+  "emailRecipient": "Faighteoir ríomhphoist",
+  "webhookUrl": "URL webhook",
+  "test": "Tástáil"
 }

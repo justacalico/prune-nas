@@ -14,6 +14,7 @@ pub struct StoredSettings {
     pub owner_username: String,
     pub owner_password_hash: String,
     pub email_webhook: String,
+    pub email_recipient: String,
     pub webhook_url: String,
     pub session_key: String,
     pub totp_secret: String,

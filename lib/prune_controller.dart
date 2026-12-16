@@ -1,13 +1,33 @@
 import 'package:flutter/material.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'api/models.dart';
 import 'api/prune_api.dart';
 
 enum PruneThemeChoice { system, light, dark, oled }
 
+class PickedUpload {
+  final String name;
+  final List<int> bytes;
+
+  const PickedUpload(this.name, this.bytes);
+}
+
+Future<PickedUpload?> chooseUploadFile() async {
+  try {
+    final file = await FilePicker.pickFile();
+    if (file == null) return null;
+    return PickedUpload(file.name, await file.readAsBytes());
+  } catch (_) {
+    return null;
+  }
+}
+
 class PruneController extends ChangeNotifier {
   final PruneApi api;
+  final Future<PickedUpload?> Function() pickUploadFile;
   AuthState? authState;
   DashboardData? dashboard;
   List<FileEntry> files = const [];
@@ -19,10 +39,15 @@ class PruneController extends ChangeNotifier {
   Locale? locale;
   PruneThemeChoice themeChoice = PruneThemeChoice.system;
   bool advancedMode = false;
+  NotificationSettings notificationSettings = const NotificationSettings(
+    emailRecipient: '',
+    webhookUrl: '',
+  );
   UpdateState? updateState;
   bool updateChecking = false;
 
-  PruneController(this.api);
+  PruneController(this.api, {Future<PickedUpload?> Function()? uploadPicker})
+    : pickUploadFile = uploadPicker ?? chooseUploadFile;
 
   Future<void> initialize() async {
     final prefs = await SharedPreferences.getInstance();
@@ -201,6 +226,21 @@ class PruneController extends ChangeNotifier {
     return result;
   }
 
+  Future<OperationResult> uploadSelectedFile() async {
+    final file = await pickUploadFile();
+    if (file == null) return const OperationResult(true, '');
+    final result = await api.uploadFile(currentPath, file.name, file.bytes);
+    if (result.ok) await refreshFiles();
+    return result;
+  }
+
+  Future<void> downloadFile(String path) {
+    final uri = Uri.base.resolveUri(
+      Uri(path: '/api/files/download', queryParameters: {'path': path}),
+    );
+    return launchUrl(uri);
+  }
+
   Future<OperationResult> runAction(
     String target,
     String action, [
@@ -210,6 +250,33 @@ class PruneController extends ChangeNotifier {
     if (result.ok) await refresh();
     return result;
   }
+
+  Future<NotificationSettings> loadNotificationSettings() async {
+    notificationSettings = await api.loadNotificationSettings();
+    notifyListeners();
+    return notificationSettings;
+  }
+
+  Future<OperationResult> saveNotificationSettings(
+    String emailRecipient,
+    String webhookUrl,
+  ) async {
+    final result = await api.saveNotificationSettings(
+      emailRecipient,
+      webhookUrl,
+    );
+    if (result.ok) {
+      notificationSettings = NotificationSettings(
+        emailRecipient: emailRecipient,
+        webhookUrl: webhookUrl,
+      );
+      notifyListeners();
+    }
+    return result;
+  }
+
+  Future<OperationResult> testNotification(String kind) =>
+      api.testNotification(kind);
 
   Future<void> checkUpdates() async {
     updateChecking = true;

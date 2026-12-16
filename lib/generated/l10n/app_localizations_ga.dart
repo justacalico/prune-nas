@@ -596,4 +596,13 @@ class AppLocalizationsGa extends AppLocalizations {
 
   @override
   String get disableMfa => 'Díchumasaigh MFA';
+
+  @override
+  String get emailRecipient => 'Faighteoir ríomhphoist';
+
+  @override
+  String get webhookUrl => 'URL webhook';
+
+  @override
+  String get test => 'Tástáil';
 }

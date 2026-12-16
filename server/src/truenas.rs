@@ -1,5 +1,6 @@
 use futures::{SinkExt, StreamExt};
 use serde_json::{json, Value};
+use std::path::Path;
 use tokio::net::TcpStream;
 use tokio::time::{timeout, Duration};
 use tokio_tungstenite::tungstenite::Message;
@@ -49,6 +50,77 @@ impl TrueNasClient {
         let mut socket = connect(&self.endpoint).await?;
         authenticate_api_key(&mut socket, &self.username, &self.api_key).await?;
         rpc_call(&mut socket, 2, method, params).await
+    }
+
+    pub async fn upload_file(
+        &self,
+        directory: &str,
+        filename: &str,
+        path: &Path,
+    ) -> Result<Value, TrueNasError> {
+        let target = join_remote_path(directory, filename);
+        let data = json!({
+            "method": "filesystem.put",
+            "params": [target, {"append": false, "mode": null}],
+        });
+        let file = reqwest::multipart::Part::file(path)
+            .await
+            .map_err(|error| TrueNasError::Connection(error.to_string()))?
+            .file_name(filename.to_string());
+        let form = reqwest::multipart::Form::new()
+            .part("data", reqwest::multipart::Part::text(data.to_string()))
+            .part("file", file);
+        let response = http_client()?
+            .post(format!("{}/_upload", self.http_origin()))
+            .bearer_auth(&self.api_key)
+            .multipart(form)
+            .send()
+            .await
+            .map_err(|error| TrueNasError::Connection(error.to_string()))?;
+        let status = response.status();
+        let body = response
+            .text()
+            .await
+            .map_err(|error| TrueNasError::Connection(error.to_string()))?;
+        if !status.is_success() {
+            return Err(TrueNasError::Api(format!("upload failed: {body}")));
+        }
+        Ok(serde_json::from_str(&body).unwrap_or_else(|_| json!(body)))
+    }
+
+    pub async fn download_location(
+        &self,
+        path: &str,
+        filename: &str,
+    ) -> Result<String, TrueNasError> {
+        let result = self
+            .call(
+                "core.download",
+                json!(["filesystem.get", [path], filename, true]),
+            )
+            .await?;
+        let url = result
+            .get(1)
+            .and_then(Value::as_str)
+            .ok_or_else(|| TrueNasError::Api("TrueNAS did not return a download URL".into()))?;
+        if url.starts_with("http://") || url.starts_with("https://") {
+            Ok(url.to_string())
+        } else {
+            Ok(format!("{}{}", self.http_origin(), url))
+        }
+    }
+
+    fn http_origin(&self) -> String {
+        let mut origin = self.endpoint.trim_end_matches('/').to_string();
+        if let Some(stripped) = origin.strip_suffix("/api/current") {
+            origin = stripped.to_string();
+        }
+        if origin.starts_with("wss://") {
+            origin = origin.replacen("wss://", "https://", 1);
+        } else if origin.starts_with("ws://") {
+            origin = origin.replacen("ws://", "http://", 1);
+        }
+        origin
     }
 
     pub async fn create_api_key(
@@ -216,6 +288,22 @@ pub fn integer(value: &Value, keys: &[&str]) -> i64 {
 pub fn boolean(value: &Value, keys: &[&str]) -> bool {
     keys.iter()
         .any(|key| value.get(*key).and_then(Value::as_bool).unwrap_or(false))
+}
+
+fn http_client() -> Result<reqwest::Client, TrueNasError> {
+    reqwest::Client::builder()
+        .user_agent(concat!("prune/", env!("CARGO_PKG_VERSION")))
+        .build()
+        .map_err(|error| TrueNasError::Connection(error.to_string()))
+}
+
+pub fn join_remote_path(directory: &str, filename: &str) -> String {
+    let clean_name = filename.rsplit(['/', '\\']).next().unwrap_or(filename);
+    if directory.ends_with('/') {
+        format!("{directory}{clean_name}")
+    } else {
+        format!("{directory}/{clean_name}")
+    }
 }
 
 fn normalized_endpoint(server_address: &str) -> String {

@@ -194,4 +194,8 @@
   "authenticationCode": "Authentication code",
   "enable": "Enable",
   "disableMfa": "Disable MFA"
+,
+  "emailRecipient": "Email recipient",
+  "webhookUrl": "Webhook URL",
+  "test": "Test"
 }

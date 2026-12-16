@@ -99,6 +99,14 @@ void main() {
     expect((await api.bootstrap('', '', '')).ok, isFalse);
     expect((await api.bootstrap('u', 'p', 's')).ok, isTrue);
     expect((await api.runAction('target', 'action', const {})).ok, isTrue);
+    expect((await api.uploadFile('/mnt', 'file.txt', const [1])).ok, isTrue);
+    expect((await api.uploadFile('/mnt', '', const [])).ok, isFalse);
+    expect((await api.loadNotificationSettings()).emailRecipient, isNotEmpty);
+    expect(
+      (await api.saveNotificationSettings('me@example.com', 'https://hook')).ok,
+      isTrue,
+    );
+    expect((await api.testNotification('email')).ok, isTrue);
     expect((await api.checkUpdates()).updateAvailable, isTrue);
   });
 
@@ -287,6 +295,25 @@ void main() {
         jsonEncode({'success': true, 'message': 'started'}),
         200,
       ),
+      'POST /root/api/files/upload': http.Response(
+        jsonEncode({'ok': true}),
+        200,
+      ),
+      'GET /root/api/notifications': http.Response(
+        jsonEncode({
+          'email_recipient': 'owner@example.com',
+          'webhook_url': 'https://hook',
+        }),
+        200,
+      ),
+      'POST /root/api/notifications': http.Response(
+        jsonEncode({'ok': true}),
+        200,
+      ),
+      'POST /root/api/notifications/test': http.Response(
+        jsonEncode({'ok': true}),
+        200,
+      ),
       'GET /root/api/update-check': http.Response(
         jsonEncode({
           'failed': false,
@@ -322,6 +349,16 @@ void main() {
     expect(parsed.activity.single.progress, 50);
     expect(parsed.health.advisories.single, 'one');
     expect((await api.listFiles('/mnt')).single.name, 'file');
+    expect((await api.uploadFile('/mnt', 'file.txt', const [1, 2])).ok, isTrue);
+    expect(
+      (await api.loadNotificationSettings()).emailRecipient,
+      'owner@example.com',
+    );
+    expect(
+      (await api.saveNotificationSettings('me@example.com', 'https://hook')).ok,
+      isTrue,
+    );
+    expect((await api.testNotification('webhook')).ok, isTrue);
     expect((await api.bootstrap('u', 'p', 's')).ok, isTrue);
     expect(
       (await api.runAction('target', 'action', const {'a': 'b'})).ok,
@@ -332,6 +369,9 @@ void main() {
       client.requests.map((request) => request.url.path),
       contains('/root/api/dashboard'),
     );
+    final upload = client.requests.whereType<http.MultipartRequest>().single;
+    expect(upload.fields['path'], '/mnt');
+    expect(upload.files.single.filename, 'file.txt');
   });
 
   test('http api throws for failed reads and parses failed posts', () async {

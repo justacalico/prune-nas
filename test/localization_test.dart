@@ -158,6 +158,9 @@ List<String> localizedValues(AppLocalizations l10n) => [
   l10n.emailNotificationsDescription,
   l10n.webhookNotifications,
   l10n.webhookNotificationsDescription,
+  l10n.emailRecipient,
+  l10n.webhookUrl,
+  l10n.test,
   l10n.configure,
   l10n.pruneUpdates,
   l10n.checkForUpdates,
@@ -212,7 +215,11 @@ void main() {
         'zh': localizedValues(AppLocalizationsZh()),
       };
       for (final entry in translations.entries) {
-        expect(entry.value.length, 191, reason: entry.key);
+        expect(
+          entry.value.length,
+          translations['en']!.length,
+          reason: entry.key,
+        );
         for (final value in entry.value) {
           expect(value.trim(), isNotEmpty, reason: entry.key);
         }

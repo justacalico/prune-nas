@@ -116,6 +116,27 @@ class EmptyPruneApi implements PruneApi {
   ) async => const OperationResult(true, 'started');
 
   @override
+  Future<OperationResult> uploadFile(
+    String path,
+    String filename,
+    List<int> bytes,
+  ) async => const OperationResult(true, 'uploaded');
+
+  @override
+  Future<NotificationSettings> loadNotificationSettings() async =>
+      const NotificationSettings(emailRecipient: '', webhookUrl: '');
+
+  @override
+  Future<OperationResult> saveNotificationSettings(
+    String emailRecipient,
+    String webhookUrl,
+  ) async => const OperationResult(true, 'saved');
+
+  @override
+  Future<OperationResult> testNotification(String kind) async =>
+      const OperationResult(true, 'sent');
+
+  @override
   Future<UpdateState> checkUpdates() async => throw StateError('offline');
 }
 
@@ -157,6 +178,20 @@ class FailingPruneApi extends DemoPruneApi {
 
   @override
   Future<DashboardData> loadDashboard() async => throw StateError('offline');
+
+  @override
+  Future<NotificationSettings> loadNotificationSettings() async =>
+      const NotificationSettings(emailRecipient: '', webhookUrl: '');
+
+  @override
+  Future<OperationResult> saveNotificationSettings(
+    String emailRecipient,
+    String webhookUrl,
+  ) async => const OperationResult(true, 'saved');
+
+  @override
+  Future<OperationResult> testNotification(String kind) async =>
+      const OperationResult(true, 'sent');
 
   @override
   Future<UpdateState> checkUpdates() async => throw StateError('offline');

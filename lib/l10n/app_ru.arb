@@ -194,4 +194,8 @@
   "authenticationCode": "Код проверки",
   "enable": "Включить",
   "disableMfa": "Отключить MFA"
+,
+  "emailRecipient": "Получатель email",
+  "webhookUrl": "URL webhook",
+  "test": "Проверить"
 }

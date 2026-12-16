@@ -34,6 +34,22 @@ class FilesPage extends StatelessWidget {
     }
   }
 
+  Future<void> createFolder(BuildContext context) async {
+    final l10n = AppLocalizations.of(context)!;
+    final controller = context.read<PruneController>();
+    final values = await showOperationDialog(
+      context: context,
+      title: l10n.newFolder,
+      fields: [OperationField('name', l10n.name)],
+    );
+    final name = values?['name']?.trim() ?? '';
+    if (name.isNotEmpty && context.mounted) {
+      await controller.runAction('files', 'mkdir', {
+        'path': '${controller.currentPath}/$name',
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -44,7 +60,7 @@ class FilesPage extends StatelessWidget {
       onRefresh: () => state.refreshFiles(),
       actions: [
         OutlinedButton.icon(
-          onPressed: () => state.runAction('files', 'upload-file'),
+          onPressed: state.uploadSelectedFile,
           icon: const Icon(Icons.upload_file_outlined, size: 18),
           label: Text(l10n.uploadFile),
         ),
@@ -118,14 +134,9 @@ class FilesPage extends StatelessWidget {
           spacing: 8,
           children: [
             OutlinedButton.icon(
-              onPressed: () => state.runAction('files', 'import-local'),
-              icon: const Icon(Icons.drive_file_move_outline, size: 18),
-              label: Text(l10n.localImport),
-            ),
-            OutlinedButton.icon(
-              onPressed: () => state.runAction('files', 'connect-help'),
-              icon: const Icon(Icons.cable_outlined, size: 18),
-              label: Text(l10n.connectInstructions),
+              onPressed: () => createFolder(context),
+              icon: const Icon(Icons.create_new_folder_outlined, size: 18),
+              label: Text(l10n.newFolder),
             ),
           ],
         ),
@@ -178,13 +189,7 @@ class FileRow extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
                     IconButton(
-                      onPressed: () =>
-                          state.runAction('file:${file.path}', 'rename'),
-                      icon: const Icon(Icons.edit_outlined, size: 18),
-                    ),
-                    IconButton(
-                      onPressed: () =>
-                          state.runAction('file:${file.path}', 'download'),
+                      onPressed: () => state.downloadFile(file.path),
                       icon: const Icon(Icons.download_outlined, size: 18),
                     ),
                   ],

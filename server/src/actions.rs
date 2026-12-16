@@ -168,6 +168,20 @@ pub async fn run_action(
         )
         .await;
     }
+    if target == "files" && action == "mkdir" {
+        let path = text_value(&values, "path");
+        return call(
+            state,
+            "filesystem.mkdir",
+            json!([{"path": path, "options": {"mode": "755", "raise_chmod_error": true}}]),
+        )
+        .await;
+    }
+    if target == "files" && action == "download-url" {
+        let url = text_value(&values, "url");
+        let path = text_value(&values, "path");
+        return crate::files::download_url_to_truenas(state, &url, &path).await;
+    }
     if target == "apps" && action == "install" {
         let app = values
             .get("app")
@@ -312,6 +326,16 @@ mod tests {
         assert_eq!(request["method"], "vm.start");
         assert_eq!(request["params"][0], 17);
         assert_eq!(request["params"][1]["overcommit"], false);
+    }
+
+    #[tokio::test]
+    async fn mkdir_uses_filesystem_api_shape() {
+        let (result, request) =
+            action_request("files", "mkdir", json!({"path":"/mnt/tank/media/Photos"})).await;
+        assert!(result.0);
+        assert_eq!(request["method"], "filesystem.mkdir");
+        assert_eq!(request["params"][0]["path"], "/mnt/tank/media/Photos");
+        assert_eq!(request["params"][0]["options"]["mode"], "755");
     }
 
     #[tokio::test]

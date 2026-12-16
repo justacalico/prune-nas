@@ -595,6 +595,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get disableMfa => 'Disable MFA';
+
+  @override
+  String get emailRecipient => 'Email recipient';
+
+  @override
+  String get webhookUrl => 'Webhook URL';
+
+  @override
+  String get test => 'Test';
 }
 
 /// The translations for English, as used in the United Kingdom (`en_GB`).
@@ -1187,4 +1196,13 @@ class AppLocalizationsEnGb extends AppLocalizationsEn {
 
   @override
   String get disableMfa => 'Disable MFA';
+
+  @override
+  String get emailRecipient => 'Email recipient';
+
+  @override
+  String get webhookUrl => 'Webhook URL';
+
+  @override
+  String get test => 'Test';
 }

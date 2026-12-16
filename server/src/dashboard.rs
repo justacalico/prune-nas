@@ -62,6 +62,7 @@ pub async fn dashboard(state: &AppState) -> Value {
         "replication.query",
         "alert.list",
         "ups.config",
+        "core.get_jobs",
     ];
     let responses = match client.call_many(&methods).await {
         Ok(responses) => responses,
@@ -180,7 +181,7 @@ pub async fn dashboard(state: &AppState) -> Value {
             json!({
                 "id": integer(&job, &["id"]),
                 "name": text(&job, &["name"]),
-                "source": text(&job, &["source_datasets"]),
+                "source": string_or_list(&job, "source_datasets"),
                 "target": text(&job, &["target_dataset"]),
                 "direction": text(&job, &["direction"]).to_lowercase(),
                 "transport": text(&job, &["transport"]).to_lowercase(),
@@ -190,22 +191,17 @@ pub async fn dashboard(state: &AppState) -> Value {
             })
         })
         .collect::<Vec<_>>();
-    let activity = array(responses.get(8).unwrap_or(&Value::Null))
+    let mut activity = array(responses.get(10).unwrap_or(&Value::Null))
         .into_iter()
         .take(50)
-        .map(|alert| {
-            json!({
-                "id": text(&alert, &["id", "uuid"]),
-                "title": text(&alert, &["klass", "title"]),
-                "detail": text(&alert, &["formatted", "message"]),
-                "level": text(&alert, &["level"]).to_lowercase(),
-                "progress": 0,
-                "running": false,
-                "dismissed": boolean(&alert, &["dismissed"]),
-                "created": text(&alert, &["datetime", "created"]),
-            })
-        })
+        .map(job_activity)
         .collect::<Vec<_>>();
+    activity.extend(
+        array(responses.get(8).unwrap_or(&Value::Null))
+            .into_iter()
+            .take(50)
+            .map(alert_activity),
+    );
     let memory_total = integer(&system, &["physmem"]).max(0);
     let cores = integer(&system, &["cores"]);
     out.insert("pools".into(), json!(pools));
@@ -236,4 +232,95 @@ pub async fn dashboard(state: &AppState) -> Value {
         }),
     );
     Value::Object(out)
+}
+
+fn string_or_list(value: &Value, key: &str) -> String {
+    value
+        .get(key)
+        .and_then(Value::as_array)
+        .map(|items| {
+            items
+                .iter()
+                .filter_map(Value::as_str)
+                .collect::<Vec<_>>()
+                .join(", ")
+        })
+        .filter(|joined| !joined.is_empty())
+        .unwrap_or_else(|| text(value, &[key]))
+}
+
+fn job_activity(job: Value) -> Value {
+    let state = text(&job, &["state"]);
+    let progress = job.get("progress").cloned().unwrap_or(Value::Null);
+    let percent = progress.get("percent").and_then(Value::as_i64).unwrap_or(0);
+    let description = text(&progress, &["description"]);
+    let error = text(&job, &["error", "exception"]);
+    let running = matches!(state.as_str(), "WAITING" | "RUNNING");
+    json!({
+        "id": format!("job-{}", integer(&job, &["id"])),
+        "title": text(&job, &["description", "method"]),
+        "detail": if error.is_empty() { description } else { error },
+        "level": if state == "FAILED" { "critical" } else { "info" },
+        "progress": percent.clamp(0, 100),
+        "running": running,
+        "dismissed": true,
+        "created": text(&job, &["time_started"]),
+    })
+}
+
+fn alert_activity(alert: Value) -> Value {
+    json!({
+        "id": text(&alert, &["uuid", "id"]),
+        "title": text(&alert, &["klass", "title"]),
+        "detail": text(&alert, &["formatted", "message"]),
+        "level": text(&alert, &["level"]).to_lowercase(),
+        "progress": 0,
+        "running": false,
+        "dismissed": boolean(&alert, &["dismissed"]),
+        "created": text(&alert, &["datetime", "created"]),
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn jobs_become_running_activity() {
+        let item = job_activity(json!({
+            "id": 12,
+            "method": "app.upgrade",
+            "description": "Upgrading app",
+            "state": "RUNNING",
+            "progress": {"percent": 42, "description": "Pulling image"},
+            "time_started": "2026-12-16T18:00:00Z"
+        }));
+        assert_eq!(item["id"], "job-12");
+        assert_eq!(item["progress"], 42);
+        assert_eq!(item["running"], true);
+        assert_eq!(item["detail"], "Pulling image");
+    }
+
+    #[test]
+    fn failed_jobs_keep_the_error_visible() {
+        let item = job_activity(json!({
+            "id": 13,
+            "method": "replication.run",
+            "state": "FAILED",
+            "error": "target dataset is missing",
+            "progress": {"percent": null, "description": null}
+        }));
+        assert_eq!(item["level"], "critical");
+        assert_eq!(item["detail"], "target dataset is missing");
+        assert_eq!(item["running"], false);
+    }
+
+    #[test]
+    fn replication_sources_join_arrays() {
+        let job = json!({"source_datasets":["tank/media","tank/photos"]});
+        assert_eq!(
+            string_or_list(&job, "source_datasets"),
+            "tank/media, tank/photos"
+        );
+    }
 }

@@ -194,4 +194,8 @@
   "authenticationCode": "验证码",
   "enable": "启用",
   "disableMfa": "停用 MFA"
+,
+  "emailRecipient": "电子邮件收件人",
+  "webhookUrl": "Webhook 地址",
+  "test": "测试"
 }

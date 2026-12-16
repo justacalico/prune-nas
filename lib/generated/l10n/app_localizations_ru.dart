@@ -598,4 +598,13 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get disableMfa => 'Отключить MFA';
+
+  @override
+  String get emailRecipient => 'Получатель email';
+
+  @override
+  String get webhookUrl => 'URL webhook';
+
+  @override
+  String get test => 'Проверить';
 }

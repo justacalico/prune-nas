@@ -308,6 +308,18 @@ class DemoPruneApi implements PruneApi {
   ];
 
   @override
+  Future<OperationResult> uploadFile(
+    String path,
+    String filename,
+    List<int> bytes,
+  ) async {
+    if (filename.isEmpty || bytes.isEmpty) {
+      return const OperationResult(false, 'empty-file');
+    }
+    return const OperationResult(true, 'uploaded');
+  }
+
+  @override
   Future<AuthState> loadAuthState() async => AuthState(
     configured: configured,
     authenticated: configured && authenticated,
@@ -376,6 +388,23 @@ class DemoPruneApi implements PruneApi {
     String action,
     Map<String, String> values,
   ) async => const OperationResult(true, 'started');
+
+  @override
+  Future<NotificationSettings> loadNotificationSettings() async =>
+      const NotificationSettings(
+        emailRecipient: 'owner@example.com',
+        webhookUrl: 'https://example.com/hook',
+      );
+
+  @override
+  Future<OperationResult> saveNotificationSettings(
+    String emailRecipient,
+    String webhookUrl,
+  ) async => const OperationResult(true, 'saved');
+
+  @override
+  Future<OperationResult> testNotification(String kind) async =>
+      const OperationResult(true, 'sent');
 
   @override
   Future<UpdateState> checkUpdates() async => const UpdateState(

@@ -47,6 +47,31 @@ class SettingsPage extends StatelessWidget {
     }
   }
 
+  Future<void> configureNotifications(BuildContext context, String kind) async {
+    final l10n = AppLocalizations.of(context)!;
+    final controller = context.read<PruneController>();
+    final current = await controller.loadNotificationSettings();
+    if (!context.mounted) return;
+    final email = kind == 'email';
+    final values = await showOperationDialog(
+      context: context,
+      title: email ? l10n.emailNotifications : l10n.webhookNotifications,
+      fields: [
+        OperationField(
+          email ? 'email' : 'webhook',
+          email ? l10n.emailRecipient : l10n.webhookUrl,
+          initialValue: email ? current.emailRecipient : current.webhookUrl,
+        ),
+      ],
+    );
+    if (values != null && context.mounted) {
+      await controller.saveNotificationSettings(
+        email ? values['email'] ?? '' : current.emailRecipient,
+        email ? current.webhookUrl : values['webhook'] ?? '',
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -195,10 +220,19 @@ class SettingsPage extends StatelessWidget {
                 leading: const Icon(Icons.email_outlined),
                 title: Text(l10n.emailNotifications),
                 subtitle: Text(l10n.emailNotificationsDescription),
-                trailing: OutlinedButton(
-                  onPressed: () =>
-                      state.runAction('notifications', 'configure-email'),
-                  child: Text(l10n.configure),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    OutlinedButton(
+                      onPressed: () => configureNotifications(context, 'email'),
+                      child: Text(l10n.configure),
+                    ),
+                    const SizedBox(width: 8),
+                    OutlinedButton(
+                      onPressed: () => state.testNotification('email'),
+                      child: Text(l10n.test),
+                    ),
+                  ],
                 ),
               ),
               ListTile(
@@ -206,10 +240,20 @@ class SettingsPage extends StatelessWidget {
                 leading: const Icon(Icons.webhook_outlined),
                 title: Text(l10n.webhookNotifications),
                 subtitle: Text(l10n.webhookNotificationsDescription),
-                trailing: OutlinedButton(
-                  onPressed: () =>
-                      state.runAction('notifications', 'configure-webhook'),
-                  child: Text(l10n.configure),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    OutlinedButton(
+                      onPressed: () =>
+                          configureNotifications(context, 'webhook'),
+                      child: Text(l10n.configure),
+                    ),
+                    const SizedBox(width: 8),
+                    OutlinedButton(
+                      onPressed: () => state.testNotification('webhook'),
+                      child: Text(l10n.test),
+                    ),
+                  ],
                 ),
               ),
             ],

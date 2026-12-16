@@ -12,6 +12,22 @@ class MfaSetup {
   );
 }
 
+class NotificationSettings {
+  final String emailRecipient;
+  final String webhookUrl;
+
+  const NotificationSettings({
+    required this.emailRecipient,
+    required this.webhookUrl,
+  });
+
+  factory NotificationSettings.fromJson(Map<String, dynamic> json) =>
+      NotificationSettings(
+        emailRecipient: json['email_recipient'] as String? ?? '',
+        webhookUrl: json['webhook_url'] as String? ?? '',
+      );
+}
+
 class AuthState {
   final bool configured;
   final bool authenticated;

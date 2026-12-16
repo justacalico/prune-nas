@@ -1248,6 +1248,24 @@ abstract class AppLocalizations {
   /// In en_GB, this message translates to:
   /// **'Disable MFA'**
   String get disableMfa;
+
+  /// No description provided for @emailRecipient.
+  ///
+  /// In en_GB, this message translates to:
+  /// **'Email recipient'**
+  String get emailRecipient;
+
+  /// No description provided for @webhookUrl.
+  ///
+  /// In en_GB, this message translates to:
+  /// **'Webhook URL'**
+  String get webhookUrl;
+
+  /// No description provided for @test.
+  ///
+  /// In en_GB, this message translates to:
+  /// **'Test'**
+  String get test;
 }
 
 class _AppLocalizationsDelegate

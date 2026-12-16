@@ -17,6 +17,11 @@ abstract class PruneApi {
   Future<OperationResult> disableMfa();
   Future<DashboardData> loadDashboard();
   Future<List<FileEntry>> listFiles(String path);
+  Future<OperationResult> uploadFile(
+    String path,
+    String filename,
+    List<int> bytes,
+  );
   Future<OperationResult> bootstrap(
     String username,
     String password,
@@ -28,5 +33,11 @@ abstract class PruneApi {
     String action,
     Map<String, String> values,
   );
+  Future<NotificationSettings> loadNotificationSettings();
+  Future<OperationResult> saveNotificationSettings(
+    String emailRecipient,
+    String webhookUrl,
+  );
+  Future<OperationResult> testNotification(String kind);
   Future<UpdateState> checkUpdates();
 }

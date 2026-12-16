@@ -130,6 +130,26 @@ class HttpPruneApi implements PruneApi {
   }
 
   @override
+  Future<OperationResult> uploadFile(
+    String path,
+    String filename,
+    List<int> bytes,
+  ) async {
+    final request = http.MultipartRequest('POST', _uri('/api/files/upload'));
+    request.fields['path'] = path;
+    request.files.add(
+      http.MultipartFile.fromBytes('file', bytes, filename: filename),
+    );
+    final streamed = await client.send(request);
+    final response = await http.Response.fromStream(streamed);
+    final body = jsonDecode(response.body) as Map<String, dynamic>;
+    return OperationResult(
+      response.statusCode < 300,
+      body['error'] as String? ?? '',
+    );
+  }
+
+  @override
   Future<OperationResult> bootstrap(
     String username,
     String password,
@@ -168,6 +188,46 @@ class HttpPruneApi implements PruneApi {
     return OperationResult(
       response.statusCode < 300,
       body['message'] as String? ?? '',
+    );
+  }
+
+  @override
+  Future<NotificationSettings> loadNotificationSettings() async {
+    final json = await _json('/api/notifications');
+    return NotificationSettings.fromJson(json);
+  }
+
+  @override
+  Future<OperationResult> saveNotificationSettings(
+    String emailRecipient,
+    String webhookUrl,
+  ) async {
+    final response = await client.post(
+      _uri('/api/notifications'),
+      headers: {'content-type': 'application/json'},
+      body: jsonEncode({
+        'email_recipient': emailRecipient,
+        'webhook_url': webhookUrl,
+      }),
+    );
+    final body = jsonDecode(response.body) as Map<String, dynamic>;
+    return OperationResult(
+      response.statusCode < 300,
+      body['error'] as String? ?? '',
+    );
+  }
+
+  @override
+  Future<OperationResult> testNotification(String kind) async {
+    final response = await client.post(
+      _uri('/api/notifications/test'),
+      headers: {'content-type': 'application/json'},
+      body: jsonEncode({'kind': kind}),
+    );
+    final body = jsonDecode(response.body) as Map<String, dynamic>;
+    return OperationResult(
+      response.statusCode < 300,
+      body['error'] as String? ?? '',
     );
   }
 

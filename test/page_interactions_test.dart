@@ -66,11 +66,10 @@ void main() {
       'https://example.com/file.iso',
       '/mnt/tank/media',
     ]);
-    await tapText(tester, 'Import local files');
-    await tapText(tester, 'Connect instructions');
+    await tapText(tester, 'New folder');
+    await saveDialog(tester, ['Photos']);
     await tapText(tester, 'Movies');
     expect(controller.currentPath, '/mnt/tank/media/Movies');
-    await tapIcon(tester, Icons.edit_outlined);
     await tapIcon(tester, Icons.download_outlined);
     await finishSurfaceSize(tester);
   });
@@ -196,7 +195,13 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(configureButtons.first);
     await tester.pumpAndSettle();
+    await saveDialog(tester, ['owner@example.com']);
     await tester.tap(configureButtons.at(1));
+    await tester.pumpAndSettle();
+    await saveDialog(tester, ['https://example.com/hook']);
+    await tester.tap(find.text('Test').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Test').at(1));
     await tester.pumpAndSettle();
     await tester.tap(configureButtons.at(2));
     await tester.pumpAndSettle();
