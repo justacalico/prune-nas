@@ -202,6 +202,12 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(configureButtons.at(3));
     await tester.pumpAndSettle();
+    final signOut = find.widgetWithText(OutlinedButton, 'Sign out').last;
+    await tester.ensureVisible(signOut);
+    await tester.pumpAndSettle();
+    await tester.tap(signOut);
+    await tester.pumpAndSettle();
+    expect(find.text('Sign in to Prune'), findsOneWidget);
     await finishSurfaceSize(tester);
   });
 }

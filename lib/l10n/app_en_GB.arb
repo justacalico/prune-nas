@@ -184,4 +184,6 @@
   "signInIntro": "Use your local Prune account.",
   "signIn": "Sign in",
   "signInFailed": "Incorrect username, password or code."
+,
+  "signOut": "Sign out"
 }

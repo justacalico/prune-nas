@@ -1200,6 +1200,12 @@ abstract class AppLocalizations {
   /// In en_GB, this message translates to:
   /// **'Incorrect username, password or code.'**
   String get signInFailed;
+
+  /// No description provided for @signOut.
+  ///
+  /// In en_GB, this message translates to:
+  /// **'Sign out'**
+  String get signOut;
 }
 
 class _AppLocalizationsDelegate

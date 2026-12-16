@@ -571,4 +571,7 @@ class AppLocalizationsGa extends AppLocalizations {
 
   @override
   String get signInFailed => 'Ainm úsáideora, pasfhocal nó cód mícheart.';
+
+  @override
+  String get signOut => 'Logáil amach';
 }

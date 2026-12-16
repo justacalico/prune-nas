@@ -208,6 +208,15 @@ class SettingsPage extends StatelessWidget {
                   child: Text(l10n.configure),
                 ),
               ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.logout_rounded),
+                title: Text(l10n.signOut),
+                trailing: OutlinedButton(
+                  onPressed: state.logout,
+                  child: Text(l10n.signOut),
+                ),
+              ),
             ],
           ),
         ),

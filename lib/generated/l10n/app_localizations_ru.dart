@@ -573,4 +573,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get signInFailed => 'Неверное имя пользователя, пароль или код.';
+
+  @override
+  String get signOut => 'Выйти';
 }

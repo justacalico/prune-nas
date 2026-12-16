@@ -559,4 +559,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get signInFailed => '用户名、密码或验证码不正确。';
+
+  @override
+  String get signOut => '退出登录';
 }

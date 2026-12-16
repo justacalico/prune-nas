@@ -570,6 +570,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get signInFailed => 'Incorrect username, password or code.';
+
+  @override
+  String get signOut => 'Sign out';
 }
 
 /// The translations for English, as used in the United Kingdom (`en_GB`).
@@ -1137,4 +1140,7 @@ class AppLocalizationsEnGb extends AppLocalizationsEn {
 
   @override
   String get signInFailed => 'Incorrect username, password or code.';
+
+  @override
+  String get signOut => 'Sign out';
 }
