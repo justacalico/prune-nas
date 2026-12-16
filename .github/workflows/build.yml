@@ -41,7 +41,11 @@ jobs:
           workspaces: server
 
       - name: Install cocogitto
-        run: cargo install cocogitto --version 7.0.0 --locked
+        run: |
+          curl -fsSL --retry 3 -o /tmp/cog.tar.gz https://github.com/cocogitto/cocogitto/releases/download/7.0.0/cocogitto-7.0.0-x86_64-unknown-linux-musl.tar.gz
+          mkdir -p /tmp/cog
+          tar -xzf /tmp/cog.tar.gz -C /tmp/cog
+          sudo install -m 755 /tmp/cog/x86_64-unknown-linux-musl/cog /usr/local/bin/cog
 
       - name: Check commits
         run: cog check
@@ -89,10 +93,30 @@ jobs:
               raise SystemExit(1)
           PY
 
+  verify-landing:
+    name: Verify landing page
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Verify landing page
+        run: |
+          cd landing
+          flutter config --no-analytics >/dev/null
+          flutter pub get
+          flutter analyze --no-pub
+          flutter test --no-pub
+
   build:
     name: Build server artifacts
     runs-on: ubuntu-latest
-    needs: [verify-backend, verify-frontend]
+    needs: [verify-backend, verify-frontend, verify-landing]
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
