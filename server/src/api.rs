@@ -1,6 +1,7 @@
 use axum::body::Body;
 use axum::extract::{Query, State};
-use axum::http::{header, HeaderValue, StatusCode};
+use axum::http::{header, HeaderValue, Request, StatusCode};
+use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
@@ -12,6 +13,9 @@ use tower_http::set_header::SetResponseHeaderLayer;
 use tower_http::trace::TraceLayer;
 
 use crate::actions::run_action;
+use crate::auth::{
+    cookie_value, hash_password, issue_session, verify_password, verify_session, verify_totp,
+};
 use crate::dashboard::dashboard;
 use crate::state::{AppState, StoredSettings};
 use crate::truenas::TrueNasClient;
@@ -19,12 +23,21 @@ use crate::updates::check_updates;
 
 static FRONTEND: Dir = include_dir!("$CARGO_MANIFEST_DIR/frontend");
 
+const SESSION_COOKIE: &str = "prune_session";
+
 #[derive(Debug, Deserialize)]
 pub struct BootstrapRequest {
     server_address: String,
     username: String,
     password: String,
     api_key: Option<String>,
+    otp_token: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct LoginRequest {
+    username: String,
+    password: String,
     otp_token: Option<String>,
 }
 
@@ -42,13 +55,19 @@ pub struct FileQuery {
 }
 
 pub fn router(state: AppState) -> Router {
-    Router::new()
-        .route("/api/health", get(health))
+    let protected = Router::new()
         .route("/api/dashboard", get(load_dashboard))
-        .route("/api/bootstrap", post(bootstrap))
         .route("/api/actions", post(action))
         .route("/api/files", get(files))
         .route("/api/update-check", get(update_check))
+        .route_layer(middleware::from_fn_with_state(state.clone(), require_auth));
+    Router::new()
+        .route("/api/health", get(health))
+        .route("/api/auth/session", get(session_status))
+        .route("/api/auth/login", post(login))
+        .route("/api/auth/logout", post(logout))
+        .route("/api/bootstrap", post(bootstrap))
+        .merge(protected)
         .fallback(static_file)
         .with_state(state)
         .layer(CompressionLayer::new())
@@ -63,11 +82,77 @@ async fn health() -> Json<Value> {
     Json(json!({"ok": true, "version": env!("CARGO_PKG_VERSION")}))
 }
 
+async fn session_status(
+    State(state): State<AppState>,
+    headers: axum::http::HeaderMap,
+) -> Json<Value> {
+    let settings = state.settings.read().await.clone();
+    let username = authenticated_user(&settings, &headers);
+    Json(json!({
+        "configured": settings.configured(),
+        "authenticated": username.is_some(),
+        "username": username.unwrap_or_default(),
+        "mfa_enabled": !settings.totp_secret.is_empty(),
+    }))
+}
+
+async fn login(State(state): State<AppState>, Json(input): Json<LoginRequest>) -> Response {
+    let settings = state.settings.read().await.clone();
+    let password_ok = input.username == settings.owner_username
+        && verify_password(&settings.owner_password_hash, &input.password);
+    let totp_ok = settings.totp_secret.is_empty()
+        || verify_totp(
+            &settings.totp_secret,
+            input.otp_token.as_deref().unwrap_or_default(),
+        );
+    if !password_ok || !totp_ok {
+        return (
+            StatusCode::UNAUTHORIZED,
+            Json(json!({"ok": false, "error": "invalid credentials"})),
+        )
+            .into_response();
+    }
+    session_response(&settings.session_key, &input.username)
+}
+
+async fn logout() -> Response {
+    let mut response = Json(json!({"ok": true})).into_response();
+    response.headers_mut().insert(
+        header::SET_COOKIE,
+        HeaderValue::from_static("prune_session=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0"),
+    );
+    response
+}
+
+async fn require_auth(
+    State(state): State<AppState>,
+    request: Request<Body>,
+    next: Next,
+) -> Response {
+    let settings = state.settings.read().await.clone();
+    if authenticated_user(&settings, request.headers()).is_some() {
+        next.run(request).await
+    } else {
+        (
+            StatusCode::UNAUTHORIZED,
+            Json(json!({"error": "authentication required"})),
+        )
+            .into_response()
+    }
+}
+
 async fn load_dashboard(State(state): State<AppState>) -> Json<Value> {
     Json(dashboard(&state).await)
 }
 
 async fn bootstrap(State(state): State<AppState>, Json(input): Json<BootstrapRequest>) -> Response {
+    if state.settings.read().await.configured() {
+        return (
+            StatusCode::FORBIDDEN,
+            Json(json!({"ok": false, "error": "Prune is already configured"})),
+        )
+            .into_response();
+    }
     let api_key = if let Some(api_key) = input.api_key.filter(|value| !value.is_empty()) {
         api_key
     } else {
@@ -89,20 +174,54 @@ async fn bootstrap(State(state): State<AppState>, Json(input): Json<BootstrapReq
             }
         }
     };
+    let client = match TrueNasClient::new(&input.server_address, &input.username, &api_key) {
+        Ok(client) => client,
+        Err(error) => {
+            return (
+                StatusCode::BAD_REQUEST,
+                Json(json!({"ok": false, "error": error.to_string()})),
+            )
+                .into_response()
+        }
+    };
+    if let Err(error) = client.call("system.info", json!([])).await {
+        return (
+            StatusCode::BAD_GATEWAY,
+            Json(json!({"ok": false, "error": error.to_string()})),
+        )
+            .into_response();
+    }
+    let password_hash = match hash_password(&input.password) {
+        Ok(hash) => hash,
+        Err(error) => {
+            return (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(json!({"ok": false, "error": error.to_string()})),
+            )
+                .into_response()
+        }
+    };
+    let current = state.settings.read().await.clone();
     let next = StoredSettings {
         server_address: input.server_address,
         api_key,
-        owner_username: input.username,
-        ..state.settings.read().await.clone()
+        owner_username: input.username.clone(),
+        owner_password_hash: password_hash,
+        session_key: if current.session_key.is_empty() {
+            state.config.session_key.clone()
+        } else {
+            current.session_key
+        },
+        ..current
     };
-    if let Err(error) = state.save_settings(next).await {
+    if let Err(error) = state.save_settings(next.clone()).await {
         return (
             StatusCode::INTERNAL_SERVER_ERROR,
             Json(json!({"ok": false, "error": error.to_string()})),
         )
             .into_response();
     }
-    Json(json!({"ok": true})).into_response()
+    session_response(&next.session_key, &input.username)
 }
 
 async fn action(State(state): State<AppState>, Json(input): Json<ActionRequest>) -> Json<Value> {
@@ -147,6 +266,30 @@ async fn update_check() -> Json<Value> {
     Json(check_updates().await)
 }
 
+fn authenticated_user(
+    settings: &StoredSettings,
+    headers: &axum::http::HeaderMap,
+) -> Option<String> {
+    if settings.configured() && !settings.session_key.is_empty() {
+        cookie_value(headers, SESSION_COOKIE)
+            .and_then(|token| verify_session(&token, &settings.session_key))
+            .filter(|user| user == &settings.owner_username)
+    } else {
+        None
+    }
+}
+
+fn session_response(session_key: &str, username: &str) -> Response {
+    let token = issue_session(username, session_key);
+    let mut response = Json(json!({"ok": true})).into_response();
+    if let Ok(cookie) = HeaderValue::from_str(&format!(
+        "{SESSION_COOKIE}={token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=604800"
+    )) {
+        response.headers_mut().insert(header::SET_COOKIE, cookie);
+    }
+    response
+}
+
 async fn static_file(uri: axum::http::Uri) -> Response {
     let raw_path = uri.path().trim_start_matches('/');
     let path = if raw_path.is_empty() {
@@ -166,4 +309,143 @@ async fn static_file(uri: axum::http::Uri) -> Response {
         .header(header::CONTENT_TYPE, mime.as_ref())
         .body(Body::from(file.contents()))
         .unwrap_or_else(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::config::Config;
+    use futures::{SinkExt, StreamExt};
+    use tempfile::TempDir;
+    use tokio_tungstenite::accept_async;
+    use tokio_tungstenite::tungstenite::Message;
+    use tower::ServiceExt;
+
+    async fn state() -> (AppState, TempDir) {
+        let dir = tempfile::tempdir().unwrap();
+        let config = Config {
+            host: "127.0.0.1".parse().unwrap(),
+            port: 0,
+            data_dir: dir.path().to_string_lossy().into_owned(),
+            session_key: "test-session-key".into(),
+            dev_mode: true,
+        };
+        (AppState::new(config).await.unwrap(), dir)
+    }
+
+    async fn response_body(response: Response) -> Value {
+        let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        serde_json::from_slice(&bytes).unwrap_or(Value::Null)
+    }
+
+    #[tokio::test]
+    async fn dashboard_requires_authentication() {
+        let (state, _dir) = state().await;
+        let response = router(state)
+            .oneshot(
+                Request::builder()
+                    .uri("/api/dashboard")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+    }
+
+    #[tokio::test]
+    async fn login_rejects_bad_credentials() {
+        let (state, _dir) = state().await;
+        let response = router(state)
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/auth/login")
+                    .header(header::CONTENT_TYPE, "application/json")
+                    .body(Body::from(r#"{"username":"owner","password":"wrong"}"#))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+    }
+
+    #[tokio::test]
+    async fn bootstrap_with_manual_key_creates_a_session() {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        tokio::spawn(async move {
+            let (stream, _) = listener.accept().await.unwrap();
+            let mut socket = accept_async(stream).await.unwrap();
+            for id in [1, 2] {
+                let frame = socket.next().await.unwrap().unwrap();
+                let Message::Text(text) = frame else {
+                    panic!("expected text")
+                };
+                let request: Value = serde_json::from_str(&text).unwrap();
+                if request["method"] == "auth.login_ex" {
+                    socket
+                        .send(Message::Text(
+                            json!({"jsonrpc":"2.0","id":id,"result":{"response_type":"SUCCESS"}})
+                                .to_string(),
+                        ))
+                        .await
+                        .unwrap();
+                } else {
+                    socket
+                        .send(Message::Text(
+                            json!({"jsonrpc":"2.0","id":id,"result":{"hostname":"nas"}})
+                                .to_string(),
+                        ))
+                        .await
+                        .unwrap();
+                }
+            }
+        });
+        let (state, _dir) = state().await;
+        let payload = json!({
+            "server_address": format!("ws://{address}"),
+            "username": "owner",
+            "password": "correct horse",
+            "api_key": "1-key"
+        });
+        let response = router(state.clone())
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/bootstrap")
+                    .header(header::CONTENT_TYPE, "application/json")
+                    .body(Body::from(payload.to_string()))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        let cookie = response
+            .headers()
+            .get(header::SET_COOKIE)
+            .unwrap()
+            .to_str()
+            .unwrap()
+            .to_string();
+        assert!(cookie.contains(SESSION_COOKIE));
+        assert!(state.settings.read().await.configured());
+
+        let auth_cookie = cookie.split(';').next().unwrap();
+        let response = router(state)
+            .oneshot(
+                Request::builder()
+                    .uri("/api/auth/session")
+                    .header(header::COOKIE, auth_cookie)
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        let body = response_body(response).await;
+        assert_eq!(body["authenticated"], true);
+        assert_eq!(body["username"], "owner");
+    }
 }

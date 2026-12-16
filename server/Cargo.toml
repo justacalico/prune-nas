@@ -21,7 +21,7 @@ resolver = "2"
 
 [dependencies]
 axum = { version = "0.7", features = ["multipart", "ws"] }
-tower = "0.5"
+tower = { version = "0.5", features = ["util"] }
 tower-http = { version = "0.6", features = ["trace", "compression-gzip", "fs", "limit", "set-header"] }
 tokio = { version = "1", features = ["full"] }
 futures = "0.3"
@@ -37,6 +37,8 @@ argon2 = "0.5"
 rand = "0.8"
 totp-rs = { version = "5", features = ["qr", "gen_secret"] }
 base64 = "0.22"
+hmac = "0.12"
+sha2 = "0.10"
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
 tokio-tungstenite = { version = "0.24", default-features = false, features = ["connect", "rustls-tls-webpki-roots"] }
 include_dir = "0.7"

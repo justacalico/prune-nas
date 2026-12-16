@@ -7,6 +7,7 @@ use tokio::sync::RwLock;
 use crate::config::Config;
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
 pub struct StoredSettings {
     pub server_address: String,
     pub api_key: String,
@@ -14,6 +15,8 @@ pub struct StoredSettings {
     pub owner_password_hash: String,
     pub email_webhook: String,
     pub webhook_url: String,
+    pub session_key: String,
+    pub totp_secret: String,
 }
 
 impl StoredSettings {
