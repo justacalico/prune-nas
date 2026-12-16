@@ -1,0 +1,127 @@
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'api/models.dart';
+import 'api/prune_api.dart';
+
+enum PruneThemeChoice { system, light, dark, oled }
+
+class PruneController extends ChangeNotifier {
+  final PruneApi api;
+  DashboardData? dashboard;
+  List<FileEntry> files = const [];
+  String currentPath = '/mnt/tank/media';
+  bool loading = false;
+  bool filesLoading = false;
+  String loadError = '';
+  int navIndex = 0;
+  Locale? locale;
+  PruneThemeChoice themeChoice = PruneThemeChoice.system;
+  bool advancedMode = false;
+  UpdateState? updateState;
+  bool updateChecking = false;
+
+  PruneController(this.api);
+
+  Future<void> initialize() async {
+    final prefs = await SharedPreferences.getInstance();
+    final language = prefs.getString('language') ?? '';
+    locale = language.isEmpty ? null : Locale(language);
+    themeChoice = PruneThemeChoice.values[prefs.getInt('theme') ?? 0];
+    advancedMode = prefs.getBool('advanced') ?? false;
+    notifyListeners();
+    await refresh();
+  }
+
+  Future<void> refresh() async {
+    loading = true;
+    loadError = '';
+    notifyListeners();
+    try {
+      dashboard = await api.loadDashboard();
+      files = await api.listFiles(currentPath);
+    } catch (_) {
+      loadError = 'load-failed';
+    }
+    loading = false;
+    notifyListeners();
+  }
+
+  Future<void> refreshFiles([String? path]) async {
+    if (path != null) currentPath = path;
+    filesLoading = true;
+    notifyListeners();
+    files = await api.listFiles(currentPath);
+    filesLoading = false;
+    notifyListeners();
+  }
+
+  void selectNav(int index) {
+    navIndex = index;
+    notifyListeners();
+  }
+
+  Future<void> setLocale(Locale? next) async {
+    locale = next;
+    final prefs = await SharedPreferences.getInstance();
+    if (next == null) {
+      await prefs.remove('language');
+    } else {
+      await prefs.setString('language', next.languageCode);
+    }
+    notifyListeners();
+  }
+
+  Future<void> setThemeChoice(PruneThemeChoice next) async {
+    themeChoice = next;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('theme', next.index);
+    notifyListeners();
+  }
+
+  Future<void> setAdvancedMode(bool next) async {
+    advancedMode = next;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('advanced', next);
+    notifyListeners();
+  }
+
+  ThemeMode get themeMode {
+    if (themeChoice == PruneThemeChoice.light) return ThemeMode.light;
+    if (themeChoice == PruneThemeChoice.dark || themeChoice == PruneThemeChoice.oled) return ThemeMode.dark;
+    return ThemeMode.system;
+  }
+
+  Future<OperationResult> bootstrap(String username, String password, String serverAddress) async {
+    final result = await api.bootstrap(username, password, serverAddress);
+    if (result.ok) await refresh();
+    return result;
+  }
+
+  Future<OperationResult> runAction(String target, String action, [Map<String, String> values = const {}]) async {
+    final result = await api.runAction(target, action, values);
+    if (result.ok) await refresh();
+    return result;
+  }
+
+  Future<void> checkUpdates() async {
+    updateChecking = true;
+    updateState = null;
+    notifyListeners();
+    try {
+      updateState = await api.checkUpdates();
+    } catch (_) {
+      updateState = const UpdateState(
+        checking: false,
+        failed: true,
+        updateAvailable: false,
+        currentVersion: '',
+        latestVersion: '',
+        releaseUrl: '',
+        releasesUrl: '',
+      );
+    }
+    updateChecking = false;
+    notifyListeners();
+  }
+}
