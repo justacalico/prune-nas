@@ -182,8 +182,8 @@ jobs:
 
       - name: Build OCI images
         run: |
-          docker buildx build --platform linux/amd64 --output type=oci,dest=dist/prune-oci-linux-x86_64.tar .
-          docker buildx build --platform linux/arm64 --output type=oci,dest=dist/prune-oci-linux-aarch64.tar .
+          docker buildx build --platform linux/amd64 -t ghcr.io/justacalico/prune-nas:latest --output type=oci,dest=dist/prune-oci-linux-x86_64.tar .
+          docker buildx build --platform linux/arm64 -t ghcr.io/justacalico/prune-nas:latest --output type=oci,dest=dist/prune-oci-linux-aarch64.tar .
 
       - name: Push release image
         if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')

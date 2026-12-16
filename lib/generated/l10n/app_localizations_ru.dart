@@ -576,4 +576,26 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get signOut => 'Выйти';
+
+  @override
+  String get currentPassword => 'Текущий пароль';
+
+  @override
+  String get newPassword => 'Новый пароль';
+
+  @override
+  String get mfaSetup => 'Настроить двухфакторный вход';
+
+  @override
+  String get mfaSecret =>
+      'Добавьте этот секрет в приложение проверки и введите текущий код.';
+
+  @override
+  String get authenticationCode => 'Код проверки';
+
+  @override
+  String get enable => 'Включить';
+
+  @override
+  String get disableMfa => 'Отключить MFA';
 }

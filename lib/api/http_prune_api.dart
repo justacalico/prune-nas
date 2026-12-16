@@ -61,6 +61,57 @@ class HttpPruneApi implements PruneApi {
   }
 
   @override
+  Future<OperationResult> changePassword(
+    String currentPassword,
+    String newPassword,
+  ) async {
+    final response = await client.post(
+      _uri('/api/security/password'),
+      headers: {'content-type': 'application/json'},
+      body: jsonEncode({
+        'current_password': currentPassword,
+        'new_password': newPassword,
+      }),
+    );
+    final body = jsonDecode(response.body) as Map<String, dynamic>;
+    return OperationResult(
+      response.statusCode < 300,
+      body['error'] as String? ?? '',
+    );
+  }
+
+  @override
+  Future<MfaSetup?> startMfa() async {
+    final response = await client.post(_uri('/api/security/mfa/start'));
+    if (response.statusCode < 200 || response.statusCode >= 300) return null;
+    return MfaSetup.fromJson(jsonDecode(response.body) as Map<String, dynamic>);
+  }
+
+  @override
+  Future<OperationResult> enableMfa(String token) async {
+    final response = await client.post(
+      _uri('/api/security/mfa/enable'),
+      headers: {'content-type': 'application/json'},
+      body: jsonEncode({'token': token}),
+    );
+    final body = jsonDecode(response.body) as Map<String, dynamic>;
+    return OperationResult(
+      response.statusCode < 300,
+      body['error'] as String? ?? '',
+    );
+  }
+
+  @override
+  Future<OperationResult> disableMfa() async {
+    final response = await client.post(_uri('/api/security/mfa/disable'));
+    final body = jsonDecode(response.body) as Map<String, dynamic>;
+    return OperationResult(
+      response.statusCode < 300,
+      body['error'] as String? ?? '',
+    );
+  }
+
+  @override
   Future<DashboardData> loadDashboard() async {
     final json = await _json('/api/dashboard');
     return parseDashboard(json);

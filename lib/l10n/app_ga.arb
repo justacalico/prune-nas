@@ -186,4 +186,12 @@
   "signInFailed": "Ainm úsáideora, pasfhocal nó cód mícheart."
 ,
   "signOut": "Logáil amach"
+,
+  "currentPassword": "Pasfhocal reatha",
+  "newPassword": "Pasfhocal nua",
+  "mfaSetup": "Socraigh síniú isteach défhachtair",
+  "mfaSecret": "Cuir an rún seo le d’aip fíordheimhnitheoir agus cuir isteach an cód reatha.",
+  "authenticationCode": "Cód fíordheimhnithe",
+  "enable": "Cumasaigh",
+  "disableMfa": "Díchumasaigh MFA"
 }

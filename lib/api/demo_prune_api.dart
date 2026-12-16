@@ -327,6 +327,33 @@ class DemoPruneApi implements PruneApi {
   Future<void> logout() async {}
 
   @override
+  Future<OperationResult> changePassword(
+    String currentPassword,
+    String newPassword,
+  ) async {
+    if (currentPassword.isEmpty || newPassword.length < 8) {
+      return const OperationResult(false, 'invalid-password');
+    }
+    return const OperationResult(true, 'changed');
+  }
+
+  @override
+  Future<MfaSetup?> startMfa() async => const MfaSetup(
+    secret: 'OBWGC2LOFVZXI4TJNZTS243FMNZGK5BNGEZDG',
+    otpauthUrl: 'otpauth://totp/Prune:owner?secret=OBWGC2LOFVZXI4TJNZTS243FMNZGK5BNGEZDG',
+  );
+
+  @override
+  Future<OperationResult> enableMfa(String token) async {
+    if (token.isEmpty) return const OperationResult(false, 'missing-token');
+    return const OperationResult(true, 'enabled');
+  }
+
+  @override
+  Future<OperationResult> disableMfa() async =>
+      const OperationResult(true, 'disabled');
+
+  @override
   Future<OperationResult> bootstrap(
     String username,
     String password,

@@ -1,5 +1,17 @@
 import 'package:flutter/material.dart';
 
+class MfaSetup {
+  final String secret;
+  final String otpauthUrl;
+
+  const MfaSetup({required this.secret, required this.otpauthUrl});
+
+  factory MfaSetup.fromJson(Map<String, dynamic> json) => MfaSetup(
+    secret: json['secret'] as String? ?? '',
+    otpauthUrl: json['otpauth_url'] as String? ?? '',
+  );
+}
+
 class AuthState {
   final bool configured;
   final bool authenticated;

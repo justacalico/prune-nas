@@ -84,6 +84,23 @@ class EmptyPruneApi implements PruneApi {
   Future<void> logout() async {}
 
   @override
+  Future<OperationResult> changePassword(
+    String currentPassword,
+    String newPassword,
+  ) async => const OperationResult(false, 'failed');
+
+  @override
+  Future<MfaSetup?> startMfa() async => null;
+
+  @override
+  Future<OperationResult> enableMfa(String token) async =>
+      const OperationResult(false, 'failed');
+
+  @override
+  Future<OperationResult> disableMfa() async =>
+      const OperationResult(false, 'failed');
+
+  @override
   Future<OperationResult> bootstrap(
     String username,
     String password,

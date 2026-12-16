@@ -105,7 +105,7 @@ github-release-sync:
 pages:
   stage: pages
   tags: [linux-truenas]
-  image: ghcr.io/cirruslabs/flutter:3.47.7
+  image: plugfox/flutter:3.50.3-web
   rules:
     - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
   script:

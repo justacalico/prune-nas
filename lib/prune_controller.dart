@@ -136,6 +136,47 @@ class PruneController extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<OperationResult> changePassword(
+    String currentPassword,
+    String newPassword,
+  ) => api.changePassword(currentPassword, newPassword);
+
+  Future<MfaSetup?> startMfa() => api.startMfa();
+
+  Future<OperationResult> enableMfa(String token) async {
+    final result = await api.enableMfa(token);
+    if (result.ok) {
+      final auth = authState;
+      if (auth != null) {
+        authState = AuthState(
+          configured: auth.configured,
+          authenticated: auth.authenticated,
+          username: auth.username,
+          mfaEnabled: true,
+        );
+        notifyListeners();
+      }
+    }
+    return result;
+  }
+
+  Future<OperationResult> disableMfa() async {
+    final result = await api.disableMfa();
+    if (result.ok) {
+      final auth = authState;
+      if (auth != null) {
+        authState = AuthState(
+          configured: auth.configured,
+          authenticated: auth.authenticated,
+          username: auth.username,
+          mfaEnabled: false,
+        );
+        notifyListeners();
+      }
+    }
+    return result;
+  }
+
   Future<OperationResult> bootstrap(
     String username,
     String password,

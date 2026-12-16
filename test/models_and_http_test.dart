@@ -88,6 +88,12 @@ void main() {
     expect((await api.login('', '')).ok, isFalse);
     expect((await api.login('u', 'p')).ok, isTrue);
     await api.logout();
+    expect((await api.changePassword('', 'short')).ok, isFalse);
+    expect((await api.changePassword('old', 'new-password')).ok, isTrue);
+    expect((await api.startMfa())?.secret, isNotEmpty);
+    expect((await api.enableMfa('')).ok, isFalse);
+    expect((await api.enableMfa('123456')).ok, isTrue);
+    expect((await api.disableMfa()).ok, isTrue);
     expect((await api.loadDashboard()).status.hostname, 'nas.home');
     expect((await api.listFiles('/')).length, 3);
     expect((await api.bootstrap('', '', '')).ok, isFalse);
@@ -251,6 +257,26 @@ void main() {
         jsonEncode({'ok': true}),
         200,
       ),
+      'POST /root/api/security/password': http.Response(
+        jsonEncode({'ok': true}),
+        200,
+      ),
+      'POST /root/api/security/mfa/start': http.Response(
+        jsonEncode({
+          'ok': true,
+          'secret': 'secret',
+          'otpauth_url': 'otpauth://x',
+        }),
+        200,
+      ),
+      'POST /root/api/security/mfa/enable': http.Response(
+        jsonEncode({'ok': true}),
+        200,
+      ),
+      'POST /root/api/security/mfa/disable': http.Response(
+        jsonEncode({'ok': true}),
+        200,
+      ),
       'GET /root/api/dashboard': http.Response(jsonEncode(dashboard), 200),
       'GET /root/api/files': http.Response(jsonEncode(files), 200),
       'POST /root/api/bootstrap': http.Response(
@@ -279,6 +305,10 @@ void main() {
     expect(auth.mfaEnabled, isTrue);
     expect((await api.login('owner', 'password', '123456')).ok, isTrue);
     await api.logout();
+    expect((await api.changePassword('old', 'new-password')).ok, isTrue);
+    expect((await api.startMfa())?.otpauthUrl, 'otpauth://x');
+    expect((await api.enableMfa('123456')).ok, isTrue);
+    expect((await api.disableMfa()).ok, isTrue);
     final parsed = await api.loadDashboard();
     expect(parsed.status.hostname, 'nas');
     expect(parsed.cpu.fraction, 0.1);

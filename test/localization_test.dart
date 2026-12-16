@@ -190,6 +190,13 @@ List<String> localizedValues(AppLocalizations l10n) => [
   l10n.signIn,
   l10n.signOut,
   l10n.signInFailed,
+  l10n.currentPassword,
+  l10n.newPassword,
+  l10n.mfaSetup,
+  l10n.mfaSecret,
+  l10n.authenticationCode,
+  l10n.enable,
+  l10n.disableMfa,
   l10n.refresh,
 ];
 
@@ -205,7 +212,7 @@ void main() {
         'zh': localizedValues(AppLocalizationsZh()),
       };
       for (final entry in translations.entries) {
-        expect(entry.value.length, 184, reason: entry.key);
+        expect(entry.value.length, 191, reason: entry.key);
         for (final value in entry.value) {
           expect(value.trim(), isNotEmpty, reason: entry.key);
         }

@@ -8,6 +8,13 @@ abstract class PruneApi {
     String otpToken = '',
   ]);
   Future<void> logout();
+  Future<OperationResult> changePassword(
+    String currentPassword,
+    String newPassword,
+  );
+  Future<MfaSetup?> startMfa();
+  Future<OperationResult> enableMfa(String token);
+  Future<OperationResult> disableMfa();
   Future<DashboardData> loadDashboard();
   Future<List<FileEntry>> listFiles(String path);
   Future<OperationResult> bootstrap(

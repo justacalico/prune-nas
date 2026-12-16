@@ -573,6 +573,28 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get signOut => 'Sign out';
+
+  @override
+  String get currentPassword => 'Current password';
+
+  @override
+  String get newPassword => 'New password';
+
+  @override
+  String get mfaSetup => 'Set up two-factor sign-in';
+
+  @override
+  String get mfaSecret =>
+      'Add this secret to your authenticator app, then enter the current code.';
+
+  @override
+  String get authenticationCode => 'Authentication code';
+
+  @override
+  String get enable => 'Enable';
+
+  @override
+  String get disableMfa => 'Disable MFA';
 }
 
 /// The translations for English, as used in the United Kingdom (`en_GB`).
@@ -1143,4 +1165,26 @@ class AppLocalizationsEnGb extends AppLocalizationsEn {
 
   @override
   String get signOut => 'Sign out';
+
+  @override
+  String get currentPassword => 'Current password';
+
+  @override
+  String get newPassword => 'New password';
+
+  @override
+  String get mfaSetup => 'Set up two-factor sign-in';
+
+  @override
+  String get mfaSecret =>
+      'Add this secret to your authenticator app, then enter the current code.';
+
+  @override
+  String get authenticationCode => 'Authentication code';
+
+  @override
+  String get enable => 'Enable';
+
+  @override
+  String get disableMfa => 'Disable MFA';
 }

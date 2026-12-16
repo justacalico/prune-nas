@@ -1206,6 +1206,48 @@ abstract class AppLocalizations {
   /// In en_GB, this message translates to:
   /// **'Sign out'**
   String get signOut;
+
+  /// No description provided for @currentPassword.
+  ///
+  /// In en_GB, this message translates to:
+  /// **'Current password'**
+  String get currentPassword;
+
+  /// No description provided for @newPassword.
+  ///
+  /// In en_GB, this message translates to:
+  /// **'New password'**
+  String get newPassword;
+
+  /// No description provided for @mfaSetup.
+  ///
+  /// In en_GB, this message translates to:
+  /// **'Set up two-factor sign-in'**
+  String get mfaSetup;
+
+  /// No description provided for @mfaSecret.
+  ///
+  /// In en_GB, this message translates to:
+  /// **'Add this secret to your authenticator app, then enter the current code.'**
+  String get mfaSecret;
+
+  /// No description provided for @authenticationCode.
+  ///
+  /// In en_GB, this message translates to:
+  /// **'Authentication code'**
+  String get authenticationCode;
+
+  /// No description provided for @enable.
+  ///
+  /// In en_GB, this message translates to:
+  /// **'Enable'**
+  String get enable;
+
+  /// No description provided for @disableMfa.
+  ///
+  /// In en_GB, this message translates to:
+  /// **'Disable MFA'**
+  String get disableMfa;
 }
 
 class _AppLocalizationsDelegate

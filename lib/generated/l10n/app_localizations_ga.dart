@@ -574,4 +574,26 @@ class AppLocalizationsGa extends AppLocalizations {
 
   @override
   String get signOut => 'Logáil amach';
+
+  @override
+  String get currentPassword => 'Pasfhocal reatha';
+
+  @override
+  String get newPassword => 'Pasfhocal nua';
+
+  @override
+  String get mfaSetup => 'Socraigh síniú isteach défhachtair';
+
+  @override
+  String get mfaSecret =>
+      'Cuir an rún seo le d’aip fíordheimhnitheoir agus cuir isteach an cód reatha.';
+
+  @override
+  String get authenticationCode => 'Cód fíordheimhnithe';
+
+  @override
+  String get enable => 'Cumasaigh';
+
+  @override
+  String get disableMfa => 'Díchumasaigh MFA';
 }

@@ -2,13 +2,50 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../api/models.dart';
 import '../generated/l10n/app_localizations.dart';
 import '../prune_controller.dart';
 import '../theme.dart';
+import '../widgets/operation_dialog.dart';
 import '../widgets/page_scaffold.dart';
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
+
+  Future<void> changePassword(BuildContext context) async {
+    final l10n = AppLocalizations.of(context)!;
+    final values = await showOperationDialog(
+      context: context,
+      title: l10n.changePassword,
+      fields: [
+        OperationField('current', l10n.currentPassword, obscure: true),
+        OperationField('next', l10n.newPassword, obscure: true),
+      ],
+    );
+    if (values != null && context.mounted) {
+      await context.read<PruneController>().changePassword(
+        values['current'] ?? '',
+        values['next'] ?? '',
+      );
+    }
+  }
+
+  Future<void> configureMfa(BuildContext context) async {
+    final controller = context.read<PruneController>();
+    if (controller.authState?.mfaEnabled == true) {
+      await controller.disableMfa();
+      return;
+    }
+    final setup = await controller.startMfa();
+    if (setup == null || !context.mounted) return;
+    final token = await showDialog<String>(
+      context: context,
+      builder: (context) => MfaDialog(setup: setup),
+    );
+    if (token != null && context.mounted) {
+      await controller.enableMfa(token);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -193,8 +230,7 @@ class SettingsPage extends StatelessWidget {
                 leading: const Icon(Icons.password_outlined),
                 title: Text(l10n.changePassword),
                 trailing: OutlinedButton(
-                  onPressed: () =>
-                      state.runAction('security', 'change-password'),
+                  onPressed: () => changePassword(context),
                   child: Text(l10n.configure),
                 ),
               ),
@@ -204,8 +240,12 @@ class SettingsPage extends StatelessWidget {
                 title: Text(l10n.enableMfa),
                 subtitle: Text(l10n.mfaDescription),
                 trailing: OutlinedButton(
-                  onPressed: () => state.runAction('security', 'enable-mfa'),
-                  child: Text(l10n.configure),
+                  onPressed: () => configureMfa(context),
+                  child: Text(
+                    state.authState?.mfaEnabled == true
+                        ? l10n.disableMfa
+                        : l10n.configure,
+                  ),
                 ),
               ),
               ListTile(
@@ -294,6 +334,65 @@ class UpdatePanel extends StatelessWidget {
           ],
         ],
       ),
+    );
+  }
+}
+
+class MfaDialog extends StatefulWidget {
+  final MfaSetup setup;
+
+  const MfaDialog({super.key, required this.setup});
+
+  @override
+  State<MfaDialog> createState() => MfaDialogState();
+}
+
+class MfaDialogState extends State<MfaDialog> {
+  final token = TextEditingController();
+
+  @override
+  void dispose() {
+    token.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return AlertDialog(
+      title: Text(l10n.mfaSetup),
+      content: SizedBox(
+        width: 430,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l10n.mfaSecret),
+            const SizedBox(height: 12),
+            SelectableText(
+              widget.setup.secret,
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: token,
+              autofocus: true,
+              decoration: InputDecoration(labelText: l10n.authenticationCode),
+              onSubmitted: (_) => Navigator.pop(context, token.text),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.cancel),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, token.text),
+          child: Text(l10n.enable),
+        ),
+      ],
     );
   }
 }

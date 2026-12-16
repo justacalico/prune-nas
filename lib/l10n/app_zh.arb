@@ -186,4 +186,12 @@
   "signInFailed": "用户名、密码或验证码不正确。"
 ,
   "signOut": "退出登录"
+,
+  "currentPassword": "当前密码",
+  "newPassword": "新密码",
+  "mfaSetup": "设置两步登录",
+  "mfaSecret": "把这个密钥添加到验证器应用，然后输入当前验证码。",
+  "authenticationCode": "验证码",
+  "enable": "启用",
+  "disableMfa": "停用 MFA"
 }

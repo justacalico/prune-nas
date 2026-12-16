@@ -562,4 +562,25 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get signOut => '退出登录';
+
+  @override
+  String get currentPassword => '当前密码';
+
+  @override
+  String get newPassword => '新密码';
+
+  @override
+  String get mfaSetup => '设置两步登录';
+
+  @override
+  String get mfaSecret => '把这个密钥添加到验证器应用，然后输入当前验证码。';
+
+  @override
+  String get authenticationCode => '验证码';
+
+  @override
+  String get enable => '启用';
+
+  @override
+  String get disableMfa => '停用 MFA';
 }
