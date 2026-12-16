@@ -1,3 +1,6 @@
+import 'dart:io';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -126,6 +129,11 @@ Future<void> loadTestFonts() async {
     ..addFont(rootBundle.load('assets/fonts/Inter-SemiBold.ttf'))
     ..addFont(rootBundle.load('assets/fonts/Inter-Bold.ttf'));
   await loader.load();
+  final iconFile = File('/home/calico/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf');
+  if (iconFile.existsSync()) {
+    final icons = FontLoader('MaterialIcons')..addFont(Future.value(ByteData.sublistView(iconFile.readAsBytesSync())));
+    await icons.load();
+  }
 }
 
 Future<PruneController> pumpPrune(
