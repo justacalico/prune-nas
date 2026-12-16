@@ -282,6 +282,7 @@ FileEntry parseFileEntry(Map<String, dynamic> json) => FileEntry(
 );
 
 SnapshotInfo parseSnapshot(Map<String, dynamic> json) => SnapshotInfo(
+  id: json['id'] as String? ?? json['name'] as String? ?? '',
   name: json['name'] as String? ?? '',
   dataset: json['dataset'] as String? ?? '',
   created: json['created'] as String? ?? '',
@@ -290,6 +291,7 @@ SnapshotInfo parseSnapshot(Map<String, dynamic> json) => SnapshotInfo(
 );
 
 ReplicationInfo parseReplication(Map<String, dynamic> json) => ReplicationInfo(
+  id: json['id'] as int? ?? 0,
   name: json['name'] as String? ?? '',
   source: json['source'] as String? ?? '',
   target: json['target'] as String? ?? '',

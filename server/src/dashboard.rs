@@ -165,6 +165,7 @@ pub async fn dashboard(state: &AppState) -> Value {
         .take(100)
         .map(|snapshot| {
             json!({
+                "id": text(&snapshot, &["id"]),
                 "name": text(&snapshot, &["snapshot_name", "name"]),
                 "dataset": text(&snapshot, &["dataset"]),
                 "created": text(&snapshot, &["created"]),
@@ -177,6 +178,7 @@ pub async fn dashboard(state: &AppState) -> Value {
         .into_iter()
         .map(|job| {
             json!({
+                "id": integer(&job, &["id"]),
                 "name": text(&job, &["name"]),
                 "source": text(&job, &["source_datasets"]),
                 "target": text(&job, &["target_dataset"]),

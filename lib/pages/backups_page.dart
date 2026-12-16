@@ -85,15 +85,13 @@ class BackupsPage extends StatelessWidget {
                     children: [
                       OutlinedButton.icon(
                         onPressed: () =>
-                            state.runAction('replication:${job.name}', 'run'),
+                            state.runAction('replication:${job.id}', 'run'),
                         icon: const Icon(Icons.play_arrow, size: 18),
                         label: Text(l10n.start),
                       ),
                       OutlinedButton.icon(
-                        onPressed: () => state.runAction(
-                          'replication:${job.name}',
-                          'restore',
-                        ),
+                        onPressed: () =>
+                            state.runAction('replication:${job.id}', 'restore'),
                         icon: const Icon(Icons.restore, size: 18),
                         label: Text(l10n.restore),
                       ),

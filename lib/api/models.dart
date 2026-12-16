@@ -168,6 +168,7 @@ class FileEntry {
 }
 
 class SnapshotInfo {
+  final String id;
   final String name;
   final String dataset;
   final String created;
@@ -175,6 +176,7 @@ class SnapshotInfo {
   final String retention;
 
   const SnapshotInfo({
+    required this.id,
     required this.name,
     required this.dataset,
     required this.created,
@@ -184,6 +186,7 @@ class SnapshotInfo {
 }
 
 class ReplicationInfo {
+  final int id;
   final String name;
   final String source;
   final String target;
@@ -194,6 +197,7 @@ class ReplicationInfo {
   final String status;
 
   const ReplicationInfo({
+    required this.id,
     required this.name,
     required this.source,
     required this.target,

@@ -72,7 +72,7 @@ class SnapshotsPage extends StatelessWidget {
                           Chip(label: Text(l10n.recursive)),
                         IconButton(
                           onPressed: () => state.runAction(
-                            'snapshot:${snapshot.name}',
+                            'snapshot:${snapshot.id}',
                             'rollback',
                           ),
                           icon: const Icon(Icons.restore, size: 19),
@@ -80,7 +80,7 @@ class SnapshotsPage extends StatelessWidget {
                         ),
                         IconButton(
                           onPressed: () => state.runAction(
-                            'snapshot:${snapshot.name}',
+                            'snapshot:${snapshot.id}',
                             'delete',
                           ),
                           icon: const Icon(Icons.delete_outline, size: 19),

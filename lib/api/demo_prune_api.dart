@@ -185,6 +185,7 @@ class DemoPruneApi implements PruneApi {
 
   static const snapshots = [
     SnapshotInfo(
+      id: 'tank/media@auto-2026-12-16',
       name: 'auto-2026-12-16',
       dataset: 'tank/media',
       created: 'Today 02:00',
@@ -192,6 +193,7 @@ class DemoPruneApi implements PruneApi {
       retention: '30 days',
     ),
     SnapshotInfo(
+      id: 'tank/apps@before-jellyfin-update',
       name: 'before-jellyfin-update',
       dataset: 'tank/apps',
       created: 'Monday 22:10',
@@ -202,6 +204,7 @@ class DemoPruneApi implements PruneApi {
 
   static const replications = [
     ReplicationInfo(
+      id: 1,
       name: 'Offsite backups',
       source: 'tank/backups',
       target: 'backup-server/tank/backups',
@@ -212,6 +215,7 @@ class DemoPruneApi implements PruneApi {
       status: 'success',
     ),
     ReplicationInfo(
+      id: 2,
       name: 'Local media copy',
       source: 'tank/media',
       target: 'fast/media-copy',
