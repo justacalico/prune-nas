@@ -29,6 +29,7 @@ impl StoredSettings {
 pub struct AppState {
     pub config: Config,
     pub settings: Arc<RwLock<StoredSettings>>,
+    pub pending_totp_secret: Arc<RwLock<String>>,
     settings_path: Arc<PathBuf>,
 }
 
@@ -45,6 +46,7 @@ impl AppState {
         Ok(Self {
             config,
             settings: Arc::new(RwLock::new(settings)),
+            pending_totp_secret: Arc::new(RwLock::new(String::new())),
             settings_path: Arc::new(settings_path),
         })
     }

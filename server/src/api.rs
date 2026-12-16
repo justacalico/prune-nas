@@ -8,6 +8,7 @@ use axum::{Json, Router};
 use include_dir::{include_dir, Dir};
 use serde::Deserialize;
 use serde_json::{json, Value};
+use totp_rs::{Algorithm, Secret, TOTP};
 use tower_http::compression::CompressionLayer;
 use tower_http::set_header::SetResponseHeaderLayer;
 use tower_http::trace::TraceLayer;
@@ -42,6 +43,17 @@ pub struct LoginRequest {
 }
 
 #[derive(Debug, Deserialize)]
+pub struct PasswordRequest {
+    current_password: String,
+    new_password: String,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct MfaEnableRequest {
+    token: String,
+}
+
+#[derive(Debug, Deserialize)]
 pub struct ActionRequest {
     target: String,
     action: String,
@@ -60,6 +72,10 @@ pub fn router(state: AppState) -> Router {
         .route("/api/actions", post(action))
         .route("/api/files", get(files))
         .route("/api/update-check", get(update_check))
+        .route("/api/security/password", post(change_password))
+        .route("/api/security/mfa/start", post(start_mfa))
+        .route("/api/security/mfa/enable", post(enable_mfa))
+        .route("/api/security/mfa/disable", post(disable_mfa))
         .route_layer(middleware::from_fn_with_state(state.clone(), require_auth));
     Router::new()
         .route("/api/health", get(health))
@@ -262,6 +278,114 @@ async fn files(State(state): State<AppState>, Query(query): Query<FileQuery>) ->
     }
 }
 
+async fn change_password(
+    State(state): State<AppState>,
+    Json(input): Json<PasswordRequest>,
+) -> Response {
+    if input.new_password.len() < 8 {
+        return (
+            StatusCode::BAD_REQUEST,
+            Json(json!({"ok": false, "error": "use at least 8 characters"})),
+        )
+            .into_response();
+    }
+    let mut settings = state.settings.read().await.clone();
+    if !verify_password(&settings.owner_password_hash, &input.current_password) {
+        return (
+            StatusCode::UNAUTHORIZED,
+            Json(json!({"ok": false, "error": "current password is incorrect"})),
+        )
+            .into_response();
+    }
+    let hash = match hash_password(&input.new_password) {
+        Ok(hash) => hash,
+        Err(error) => {
+            return (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(json!({"ok": false, "error": error.to_string()})),
+            )
+                .into_response()
+        }
+    };
+    settings.owner_password_hash = hash;
+    match state.save_settings(settings).await {
+        Ok(_) => Json(json!({"ok": true})).into_response(),
+        Err(error) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({"ok": false, "error": error.to_string()})),
+        )
+            .into_response(),
+    }
+}
+
+async fn start_mfa(State(state): State<AppState>) -> Json<Value> {
+    let secret = Secret::generate_secret().to_encoded().to_string();
+    *state.pending_totp_secret.write().await = secret.clone();
+    let username = state.settings.read().await.owner_username.clone();
+    let bytes = Secret::Encoded(secret.clone())
+        .to_bytes()
+        .unwrap_or_default();
+    let url = TOTP::new(
+        Algorithm::SHA1,
+        6,
+        1,
+        30,
+        bytes,
+        Some("Prune".into()),
+        username,
+    )
+    .map(|totp| totp.get_url())
+    .unwrap_or_default();
+    Json(json!({"ok": true, "secret": secret, "otpauth_url": url}))
+}
+
+async fn enable_mfa(
+    State(state): State<AppState>,
+    Json(input): Json<MfaEnableRequest>,
+) -> Response {
+    let secret = state.pending_totp_secret.read().await.clone();
+    if secret.is_empty() {
+        return (
+            StatusCode::BAD_REQUEST,
+            Json(json!({"ok": false, "error": "start MFA setup first"})),
+        )
+            .into_response();
+    }
+    if !verify_totp(&secret, &input.token) {
+        return (
+            StatusCode::UNAUTHORIZED,
+            Json(json!({"ok": false, "error": "the code is incorrect"})),
+        )
+            .into_response();
+    }
+    let mut settings = state.settings.read().await.clone();
+    settings.totp_secret = secret;
+    match state.save_settings(settings).await {
+        Ok(_) => {
+            *state.pending_totp_secret.write().await = String::new();
+            Json(json!({"ok": true})).into_response()
+        }
+        Err(error) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({"ok": false, "error": error.to_string()})),
+        )
+            .into_response(),
+    }
+}
+
+async fn disable_mfa(State(state): State<AppState>) -> Response {
+    let mut settings = state.settings.read().await.clone();
+    settings.totp_secret.clear();
+    match state.save_settings(settings).await {
+        Ok(_) => Json(json!({"ok": true})).into_response(),
+        Err(error) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({"ok": false, "error": error.to_string()})),
+        )
+            .into_response(),
+    }
+}
+
 async fn update_check() -> Json<Value> {
     Json(check_updates().await)
 }
@@ -370,6 +494,124 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+    }
+
+    async fn authenticated_state() -> (AppState, TempDir, String) {
+        let (state, dir) = state().await;
+        let settings = StoredSettings {
+            server_address: "ws://nas".into(),
+            api_key: "1-key".into(),
+            owner_username: "owner".into(),
+            owner_password_hash: hash_password("old-password").unwrap(),
+            session_key: "test-session-key".into(),
+            ..StoredSettings::default()
+        };
+        state.save_settings(settings).await.unwrap();
+        let token = issue_session("owner", "test-session-key");
+        (state, dir, format!("{SESSION_COOKIE}={token}"))
+    }
+
+    fn post_json(uri: &str, payload: Value, cookie: &str) -> Request<Body> {
+        Request::builder()
+            .method("POST")
+            .uri(uri)
+            .header(header::CONTENT_TYPE, "application/json")
+            .header(header::COOKIE, cookie)
+            .body(Body::from(payload.to_string()))
+            .unwrap()
+    }
+
+    #[tokio::test]
+    async fn password_change_validates_current_password() {
+        let (state, _dir, cookie) = authenticated_state().await;
+        let short = router(state.clone())
+            .oneshot(post_json(
+                "/api/security/password",
+                json!({"current_password":"old-password","new_password":"short"}),
+                &cookie,
+            ))
+            .await
+            .unwrap();
+        assert_eq!(short.status(), StatusCode::BAD_REQUEST);
+        let wrong = router(state.clone())
+            .oneshot(post_json(
+                "/api/security/password",
+                json!({"current_password":"wrong","new_password":"new-password"}),
+                &cookie,
+            ))
+            .await
+            .unwrap();
+        assert_eq!(wrong.status(), StatusCode::UNAUTHORIZED);
+        let changed = router(state.clone())
+            .oneshot(post_json(
+                "/api/security/password",
+                json!({"current_password":"old-password","new_password":"new-password"}),
+                &cookie,
+            ))
+            .await
+            .unwrap();
+        assert_eq!(changed.status(), StatusCode::OK);
+        assert!(verify_password(
+            &state.settings.read().await.owner_password_hash,
+            "new-password"
+        ));
+    }
+
+    #[tokio::test]
+    async fn mfa_setup_requires_a_valid_token() {
+        let (state, _dir, cookie) = authenticated_state().await;
+        let started = router(state.clone())
+            .oneshot(post_json("/api/security/mfa/start", json!({}), &cookie))
+            .await
+            .unwrap();
+        assert_eq!(started.status(), StatusCode::OK);
+        let body = response_body(started).await;
+        let secret = body["secret"].as_str().unwrap().to_string();
+        assert!(body["otpauth_url"]
+            .as_str()
+            .unwrap()
+            .starts_with("otpauth://"));
+
+        let wrong = router(state.clone())
+            .oneshot(post_json(
+                "/api/security/mfa/enable",
+                json!({"token":"000000"}),
+                &cookie,
+            ))
+            .await
+            .unwrap();
+        assert_eq!(wrong.status(), StatusCode::UNAUTHORIZED);
+
+        let bytes = Secret::Encoded(secret.clone()).to_bytes().unwrap();
+        let token = TOTP::new(
+            Algorithm::SHA1,
+            6,
+            1,
+            30,
+            bytes,
+            Some("Prune".into()),
+            "owner".into(),
+        )
+        .unwrap()
+        .generate_current()
+        .unwrap();
+        let enabled = router(state.clone())
+            .oneshot(post_json(
+                "/api/security/mfa/enable",
+                json!({"token":token}),
+                &cookie,
+            ))
+            .await
+            .unwrap();
+        assert_eq!(enabled.status(), StatusCode::OK);
+        assert_eq!(state.settings.read().await.totp_secret, secret);
+
+        let disabled = router(state.clone())
+            .oneshot(post_json("/api/security/mfa/disable", json!({}), &cookie))
+            .await
+            .unwrap();
+        assert_eq!(disabled.status(), StatusCode::OK);
+        assert!(state.settings.read().await.totp_secret.is_empty());
     }
 
     #[tokio::test]
