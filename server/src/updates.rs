@@ -1,9 +1,14 @@
 use serde_json::{json, Value};
 
 pub async fn check_updates() -> Value {
-    let current = env!("CARGO_PKG_VERSION").trim_start_matches('v').to_string();
+    let current = env!("CARGO_PKG_VERSION")
+        .trim_start_matches('v')
+        .to_string();
     let url = "https://gitlab.com/api/v4/projects/HttpAnimations%2Fprune-nas/releases?per_page=100&order_by=released_at&sort=desc";
-    let client = match reqwest::Client::builder().user_agent("prune-update-check").build() {
+    let client = match reqwest::Client::builder()
+        .user_agent("prune-update-check")
+        .build()
+    {
         Ok(client) => client,
         Err(_) => return failed(current),
     };
@@ -17,10 +22,17 @@ pub async fn check_updates() -> Value {
     };
     let mut latest: Option<(semverish::Version, String)> = None;
     for release in releases {
-        let tag = release.get("tag_name").and_then(Value::as_str).unwrap_or_default();
+        let tag = release
+            .get("tag_name")
+            .and_then(Value::as_str)
+            .unwrap_or_default();
         let normalized = tag.trim_start_matches('v');
         if let Ok(version) = semverish::Version::parse(normalized) {
-            if latest.as_ref().map(|(old, _)| version > *old).unwrap_or(true) {
+            if latest
+                .as_ref()
+                .map(|(old, _)| version > *old)
+                .unwrap_or(true)
+            {
                 latest = Some((version, tag.to_string()));
             }
         }
@@ -28,7 +40,8 @@ pub async fn check_updates() -> Value {
     let Some((latest, tag)) = latest else {
         return json!({"failed":false,"update_available":false,"current_version":current,"latest_version":current,"release_url":"","releases_url":"https://gitlab.com/HttpAnimations/prune-nas/-/releases"});
     };
-    let current_version = semverish::Version::parse(&current).unwrap_or_else(|_| semverish::Version::parse("0.0.0").unwrap());
+    let current_version = semverish::Version::parse(&current)
+        .unwrap_or_else(|_| semverish::Version::parse("0.0.0").unwrap());
     let newer = latest > current_version;
     json!({
         "failed": false,

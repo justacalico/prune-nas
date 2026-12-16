@@ -39,7 +39,11 @@ impl AppState {
         } else {
             StoredSettings::default()
         };
-        Ok(Self { config, settings: Arc::new(RwLock::new(settings)), settings_path: Arc::new(settings_path) })
+        Ok(Self {
+            config,
+            settings: Arc::new(RwLock::new(settings)),
+            settings_path: Arc::new(settings_path),
+        })
     }
 
     pub async fn save_settings(&self, next: StoredSettings) -> anyhow::Result<()> {
@@ -50,7 +54,9 @@ impl AppState {
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
-            let mut permissions = tokio::fs::metadata(&*self.settings_path).await?.permissions();
+            let mut permissions = tokio::fs::metadata(&*self.settings_path)
+                .await?
+                .permissions();
             permissions.set_mode(0o600);
             tokio::fs::set_permissions(&*self.settings_path, permissions).await?;
         }
