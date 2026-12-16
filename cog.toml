@@ -1,4 +1,5 @@
-from_latest_tag = false
+tag_prefix = "v"
+from_latest_tag = true
 ignore_merge_commits = false
 disable_changelog = false
 disable_bump_commit = false
@@ -31,4 +32,8 @@ revert = { changelog_title = "Reverts" }
 style = { changelog_title = "Style", omit_from_changelog = true }
 test = { changelog_title = "Tests", omit_from_changelog = true }
 
-[bump_profiles]
+[bump_profiles.ci]
+pre_bump_hooks = [
+  "./scripts/bump-version.sh {{version}}",
+]
+post_bump_hooks = []

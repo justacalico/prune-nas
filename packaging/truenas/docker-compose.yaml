@@ -1,0 +1,15 @@
+services:
+  prune:
+    image: registry.gitlab.com/httpanimations/prune-nas/prune:latest
+    restart: unless-stopped
+    ports:
+      - "8484:8484"
+    volumes:
+      - prune-data:/data
+    environment:
+      PRUNE_HOST: 0.0.0.0
+      PRUNE_PORT: 8484
+      PRUNE_DATA_DIR: /data
+
+volumes:
+  prune-data:
