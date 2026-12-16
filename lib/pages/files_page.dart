@@ -16,9 +16,22 @@ class FilesPage extends StatelessWidget {
     final values = await showOperationDialog(
       context: context,
       title: l10n.downloadFromUrl,
-      fields: [OperationField('url', l10n.url), OperationField('path', l10n.path, initialValue: context.read<PruneController>().currentPath)],
+      fields: [
+        OperationField('url', l10n.url),
+        OperationField(
+          'path',
+          l10n.path,
+          initialValue: context.read<PruneController>().currentPath,
+        ),
+      ],
     );
-    if (values != null && context.mounted) await context.read<PruneController>().runAction('files', 'download-url', values);
+    if (values != null && context.mounted) {
+      await context.read<PruneController>().runAction(
+        'files',
+        'download-url',
+        values,
+      );
+    }
   }
 
   @override
@@ -30,9 +43,17 @@ class FilesPage extends StatelessWidget {
       subtitle: state.currentPath,
       onRefresh: () => state.refreshFiles(),
       actions: [
-        OutlinedButton.icon(onPressed: () => state.runAction('files', 'upload-file'), icon: const Icon(Icons.upload_file_outlined, size: 18), label: Text(l10n.uploadFile)),
+        OutlinedButton.icon(
+          onPressed: () => state.runAction('files', 'upload-file'),
+          icon: const Icon(Icons.upload_file_outlined, size: 18),
+          label: Text(l10n.uploadFile),
+        ),
         const SizedBox(width: 8),
-        FilledButton.icon(onPressed: () => downloadFromUrl(context), icon: const Icon(Icons.link, size: 18), label: Text(l10n.downloadFromUrl)),
+        FilledButton.icon(
+          onPressed: () => downloadFromUrl(context),
+          icon: const Icon(Icons.link, size: 18),
+          label: Text(l10n.downloadFromUrl),
+        ),
       ],
       children: [
         Panel(
@@ -40,22 +61,55 @@ class FilesPage extends StatelessWidget {
           child: Column(
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                decoration: BoxDecoration(border: Border(bottom: BorderSide(color: Theme.of(context).dividerColor))),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  border: Border(
+                    bottom: BorderSide(color: Theme.of(context).dividerColor),
+                  ),
+                ),
                 child: Row(
                   children: [
-                    Expanded(flex: 4, child: Text(l10n.name, style: const TextStyle(fontWeight: FontWeight.w700))),
-                    Expanded(child: Text(l10n.size, style: const TextStyle(fontWeight: FontWeight.w700))),
-                    Expanded(child: Text(l10n.modified, style: const TextStyle(fontWeight: FontWeight.w700))),
-                    if (state.advancedMode) Expanded(child: Text(l10n.permissions, style: const TextStyle(fontWeight: FontWeight.w700))),
+                    Expanded(
+                      flex: 4,
+                      child: Text(
+                        l10n.name,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                    Expanded(
+                      child: Text(
+                        l10n.size,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                    Expanded(
+                      child: Text(
+                        l10n.modified,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                    if (state.advancedMode)
+                      Expanded(
+                        child: Text(
+                          l10n.permissions,
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                      ),
                     const SizedBox(width: 96),
                   ],
                 ),
               ),
               if (state.filesLoading)
-                const Padding(padding: EdgeInsets.all(32), child: CircularProgressIndicator())
+                const Padding(
+                  padding: EdgeInsets.all(32),
+                  child: CircularProgressIndicator(),
+                )
               else
-                for (final file in state.files) FileRow(file: file, advanced: state.advancedMode),
+                for (final file in state.files)
+                  FileRow(file: file, advanced: state.advancedMode),
             ],
           ),
         ),
@@ -63,8 +117,16 @@ class FilesPage extends StatelessWidget {
         Wrap(
           spacing: 8,
           children: [
-            OutlinedButton.icon(onPressed: () => state.runAction('files', 'import-local'), icon: const Icon(Icons.drive_file_move_outline, size: 18), label: Text(l10n.localImport)),
-            OutlinedButton.icon(onPressed: () => state.runAction('files', 'connect-help'), icon: const Icon(Icons.cable_outlined, size: 18), label: Text(l10n.connectInstructions)),
+            OutlinedButton.icon(
+              onPressed: () => state.runAction('files', 'import-local'),
+              icon: const Icon(Icons.drive_file_move_outline, size: 18),
+              label: Text(l10n.localImport),
+            ),
+            OutlinedButton.icon(
+              onPressed: () => state.runAction('files', 'connect-help'),
+              icon: const Icon(Icons.cable_outlined, size: 18),
+              label: Text(l10n.connectInstructions),
+            ),
           ],
         ),
       ],
@@ -89,19 +151,42 @@ class FileRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           child: Row(
             children: [
-              Icon(file.isDirectory ? Icons.folder_outlined : Icons.insert_drive_file_outlined, color: file.isDirectory ? PruneTheme.accent : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6)),
+              Icon(
+                file.isDirectory
+                    ? Icons.folder_outlined
+                    : Icons.insert_drive_file_outlined,
+                color: file.isDirectory
+                    ? PruneTheme.accent
+                    : Theme.of(context).colorScheme.onSurface
+                          .withValues(alpha: 0.6),
+              ),
               const SizedBox(width: 10),
-              Expanded(flex: 4, child: Text(file.name, overflow: TextOverflow.ellipsis)),
-              Expanded(child: Text(file.isDirectory ? '-' : formatBytes(file.size))),
-              Expanded(child: Text(file.modified, overflow: TextOverflow.ellipsis)),
+              Expanded(
+                flex: 4,
+                child: Text(file.name, overflow: TextOverflow.ellipsis),
+              ),
+              Expanded(
+                child: Text(file.isDirectory ? '-' : formatBytes(file.size)),
+              ),
+              Expanded(
+                child: Text(file.modified, overflow: TextOverflow.ellipsis),
+              ),
               if (advanced) Expanded(child: Text(file.permissions)),
               SizedBox(
                 width: 96,
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
-                    IconButton(onPressed: () => state.runAction('file:${file.path}', 'rename'), icon: const Icon(Icons.edit_outlined, size: 18)),
-                    IconButton(onPressed: () => state.runAction('file:${file.path}', 'download'), icon: const Icon(Icons.download_outlined, size: 18)),
+                    IconButton(
+                      onPressed: () =>
+                          state.runAction('file:${file.path}', 'rename'),
+                      icon: const Icon(Icons.edit_outlined, size: 18),
+                    ),
+                    IconButton(
+                      onPressed: () =>
+                          state.runAction('file:${file.path}', 'download'),
+                      icon: const Icon(Icons.download_outlined, size: 18),
+                    ),
                   ],
                 ),
               ),

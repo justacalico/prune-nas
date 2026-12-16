@@ -88,17 +88,34 @@ class PruneController extends ChangeNotifier {
 
   ThemeMode get themeMode {
     if (themeChoice == PruneThemeChoice.light) return ThemeMode.light;
-    if (themeChoice == PruneThemeChoice.dark || themeChoice == PruneThemeChoice.oled) return ThemeMode.dark;
+    if (themeChoice == PruneThemeChoice.dark ||
+        themeChoice == PruneThemeChoice.oled) {
+      return ThemeMode.dark;
+    }
     return ThemeMode.system;
   }
 
-  Future<OperationResult> bootstrap(String username, String password, String serverAddress) async {
-    final result = await api.bootstrap(username, password, serverAddress);
+  Future<OperationResult> bootstrap(
+    String username,
+    String password,
+    String serverAddress, [
+    String otpToken = '',
+  ]) async {
+    final result = await api.bootstrap(
+      username,
+      password,
+      serverAddress,
+      otpToken,
+    );
     if (result.ok) await refresh();
     return result;
   }
 
-  Future<OperationResult> runAction(String target, String action, [Map<String, String> values = const {}]) async {
+  Future<OperationResult> runAction(
+    String target,
+    String action, [
+    Map<String, String> values = const {},
+  ]) async {
     final result = await api.runAction(target, action, values);
     if (result.ok) await refresh();
     return result;

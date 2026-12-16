@@ -533,6 +533,9 @@ class AppLocalizationsGa extends AppLocalizations {
   String get adminPassword => 'Pasfhocal riarthóra';
 
   @override
+  String get otpToken => 'Pasfhocal aonuaire (má theastaíonn)';
+
+  @override
   String get connectionFailed =>
       'Níorbh fhéidir ceangal. Seiceáil an seoladh agus na dintiúir.';
 

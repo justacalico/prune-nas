@@ -29,11 +29,18 @@ void main() {
   });
 
   testWidgets('sidebar row renders selected state', (tester) async {
-    await tester.pumpWidget(MaterialApp(
-      home: Scaffold(
-        body: SidebarRow(icon: Icons.dns, label: 'Storage', selected: true, onTap: () {}),
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SidebarRow(
+            icon: Icons.dns,
+            label: 'Storage',
+            selected: true,
+            onTap: () {},
+          ),
+        ),
       ),
-    ));
+    );
     expect(find.text('Storage'), findsOneWidget);
   });
 }

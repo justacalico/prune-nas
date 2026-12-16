@@ -39,39 +39,66 @@ void main() {
 
   testWidgets('theme primitives render', (tester) async {
     late BuildContext captured;
-    await tester.pumpWidget(MaterialApp(
-      theme: PruneTheme.dark(),
-      home: Builder(builder: (context) {
-        captured = context;
-        return Scaffold(
-          body: Column(children: [
-            const Panel(child: Text('panel')),
-            sectionLabel(context, 'section'),
-            const StatusPill(label: 'warning'),
-            const MeterBar(fraction: 2),
-            const StatCard(title: 'title', value: 'value', subtitle: 'subtitle', icon: Icons.dns, color: PruneTheme.accent),
-          ]),
-        );
-      }),
-    ));
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: PruneTheme.dark(),
+        home: Builder(
+          builder: (context) {
+            captured = context;
+            return Scaffold(
+              body: Column(
+                children: [
+                  const Panel(child: Text('panel')),
+                  sectionLabel(context, 'section'),
+                  const StatusPill(label: 'warning'),
+                  const MeterBar(fraction: 2),
+                  const StatCard(
+                    title: 'title',
+                    value: 'value',
+                    subtitle: 'subtitle',
+                    icon: Icons.dns,
+                    color: PruneTheme.accent,
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+      ),
+    );
     expect(PruneTheme.cardDecoration(captured).color, PruneTheme.darkCard);
     expect(find.text('panel'), findsOneWidget);
     expect(find.text('warning'), findsOneWidget);
   });
 
-  testWidgets('action result button shows progress and completes', (tester) async {
+  testWidgets('action result button shows progress and completes', (
+    tester,
+  ) async {
     var ran = false;
-    await tester.pumpWidget(MaterialApp(
-      home: Scaffold(
-        body: Column(children: [
-          ActionResultButton(label: 'Run', icon: Icons.play_arrow, filled: true, onPressed: () async {
-            await Future<void>.delayed(const Duration(milliseconds: 40));
-            ran = true;
-          }),
-          ActionResultButton(label: 'Outlined', icon: Icons.play_arrow, onPressed: () async {}),
-        ]),
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Column(
+            children: [
+              ActionResultButton(
+                label: 'Run',
+                icon: Icons.play_arrow,
+                filled: true,
+                onPressed: () async {
+                  await Future<void>.delayed(const Duration(milliseconds: 40));
+                  ran = true;
+                },
+              ),
+              ActionResultButton(
+                label: 'Outlined',
+                icon: Icons.play_arrow,
+                onPressed: () async {},
+              ),
+            ],
+          ),
+        ),
       ),
-    ));
+    );
     await tester.tap(find.text('Run'));
     await tester.pump();
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
@@ -82,14 +109,18 @@ void main() {
   });
 
   testWidgets('detail and empty panels render', (tester) async {
-    await tester.pumpWidget(const MaterialApp(
-      home: Scaffold(
-        body: Column(children: [
-          DetailRow(label: 'label', value: 'value'),
-          EmptyPanel(icon: Icons.inbox, title: 'empty', message: 'message'),
-        ]),
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: Column(
+            children: [
+              DetailRow(label: 'label', value: 'value'),
+              EmptyPanel(icon: Icons.inbox, title: 'empty', message: 'message'),
+            ],
+          ),
+        ),
       ),
-    ));
+    );
     expect(find.text('label'), findsOneWidget);
     expect(find.text('empty'), findsOneWidget);
   });

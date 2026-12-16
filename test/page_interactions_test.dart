@@ -7,11 +7,11 @@ import 'package:url_launcher_platform_interface/url_launcher_platform_interface.
 import 'test_harness.dart';
 
 Future<void> saveDialog(WidgetTester tester, List<String> values) async {
-    final fields = find.byType(TextField);
-    for (var index = 0; index < values.length; index++) {
-      await tester.enterText(fields.at(index), values[index]);
-    }
-    await tapText(tester, 'Save');
+  final fields = find.byType(TextField);
+  for (var index = 0; index < values.length; index++) {
+    await tester.enterText(fields.at(index), values[index]);
+  }
+  await tapText(tester, 'Save');
 }
 
 void main() {
@@ -42,7 +42,9 @@ void main() {
     await finishSurfaceSize(tester);
   });
 
-  testWidgets('folder creation, user creation and share actions run', (tester) async {
+  testWidgets('folder creation, user creation and share actions run', (
+    tester,
+  ) async {
     await pumpPrune(tester, navIndex: 2, advanced: true);
     await tapText(tester, 'New user');
     await saveDialog(tester, ['calico', 'secret']);
@@ -53,12 +55,17 @@ void main() {
     await finishSurfaceSize(tester);
   });
 
-  testWidgets('file browser actions, dialog and directory navigation run', (tester) async {
+  testWidgets('file browser actions, dialog and directory navigation run', (
+    tester,
+  ) async {
     final controller = await pumpPrune(tester, navIndex: 3, advanced: true);
     expect(find.text('Movies'), findsOneWidget);
     await tapText(tester, 'Upload file');
     await tapText(tester, 'Download from URL');
-    await saveDialog(tester, ['https://example.com/file.iso', '/mnt/tank/media']);
+    await saveDialog(tester, [
+      'https://example.com/file.iso',
+      '/mnt/tank/media',
+    ]);
     await tapText(tester, 'Import local files');
     await tapText(tester, 'Connect instructions');
     await tapText(tester, 'Movies');
@@ -80,7 +87,12 @@ void main() {
   testWidgets('replication creation and actions run', (tester) async {
     await pumpPrune(tester, navIndex: 5);
     await tapText(tester, 'New replication');
-    await saveDialog(tester, ['offsite', 'tank/backups', 'remote/backups', 'ssh']);
+    await saveDialog(tester, [
+      'offsite',
+      'tank/backups',
+      'remote/backups',
+      'ssh',
+    ]);
     await tapText(tester, 'Start');
     await tapText(tester, 'Restore');
     await finishSurfaceSize(tester);
@@ -128,7 +140,11 @@ void main() {
   });
 
   testWidgets('settings preferences and update flow run', (tester) async {
-    final controller = await pumpPrune(tester, navIndex: 10, api: const SlowPruneApi());
+    final controller = await pumpPrune(
+      tester,
+      navIndex: 10,
+      api: const SlowPruneApi(),
+    );
     expect(find.text('Updates have not been checked yet.'), findsOneWidget);
     await tapText(tester, 'Light');
     expect(controller.themeChoice, PruneThemeChoice.light);
@@ -144,6 +160,11 @@ void main() {
     await tester.tap(find.byType(SwitchListTile));
     await tester.pumpAndSettle();
     expect(controller.advancedMode, isTrue);
+    final osUpdateButton = find.widgetWithText(OutlinedButton, 'Check now');
+    await tester.ensureVisible(osUpdateButton.first);
+    await tester.pumpAndSettle();
+    await tester.tap(osUpdateButton.first);
+    await tester.pumpAndSettle();
     final updateButton = find.widgetWithText(FilledButton, 'Check now');
     await tester.ensureVisible(updateButton.first);
     await tester.pumpAndSettle();
@@ -155,12 +176,20 @@ void main() {
     expect(controller.updateState?.updateAvailable, isTrue);
     await tapText(tester, 'View release');
     await tapText(tester, 'All releases');
-    expect(launcher.urls, contains('https://gitlab.com/HttpAnimations/prune-nas/-/releases/v0.2.0'));
-    expect(launcher.urls, contains('https://gitlab.com/HttpAnimations/prune-nas/-/releases'));
+    expect(
+      launcher.urls,
+      contains('https://gitlab.com/HttpAnimations/prune-nas/-/releases/v0.2.0'),
+    );
+    expect(
+      launcher.urls,
+      contains('https://gitlab.com/HttpAnimations/prune-nas/-/releases'),
+    );
     await finishSurfaceSize(tester);
   });
 
-  testWidgets('settings server, notification and security actions run', (tester) async {
+  testWidgets('settings server, notification and security actions run', (
+    tester,
+  ) async {
     await pumpPrune(tester, navIndex: 10);
     final configureButtons = find.text('Configure');
     await tester.ensureVisible(find.text('Email notifications').first);

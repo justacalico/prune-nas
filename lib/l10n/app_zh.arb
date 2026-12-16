@@ -170,6 +170,7 @@
   "bootstrapExplanation": "只需输入一次 TrueNAS 管理员信息。Prune 会用它创建自己的受限连接，不会保留你的管理员密码。",
   "adminUser": "管理员用户",
   "adminPassword": "管理员密码",
+  "otpToken": "一次性密码（如需要）",
   "connectionFailed": "无法连接。请检查地址和凭据。",
   "validating": "正在检查连接",
   "continueLabel": "继续",

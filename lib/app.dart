@@ -30,7 +30,9 @@ class PruneApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = context.watch<PruneController>();
-    final darkTheme = state.themeChoice == PruneThemeChoice.oled ? PruneTheme.oled() : PruneTheme.dark();
+    final darkTheme = state.themeChoice == PruneThemeChoice.oled
+        ? PruneTheme.oled()
+        : PruneTheme.dark();
     return MaterialApp(
       title: 'Prune',
       debugShowCheckedModeBanner: false,
@@ -58,7 +60,9 @@ class PruneHome extends StatelessWidget {
     final state = context.watch<PruneController>();
     final data = state.dashboard;
     if (data != null && !data.status.configured) return const SetupPage();
-    if (data == null && !state.loading && state.loadError.isEmpty) return const SetupPage();
+    if (data == null && !state.loading && state.loadError.isEmpty) {
+      return const SetupPage();
+    }
     return const AppShell();
   }
 }

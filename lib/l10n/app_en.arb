@@ -170,6 +170,7 @@
   "bootstrapExplanation": "Enter the TrueNAS administrator details once. Prune uses them to create its own limited connection and does not keep your admin password.",
   "adminUser": "Administrator user",
   "adminPassword": "Administrator password",
+  "otpToken": "One-time password (if required)",
   "connectionFailed": "Could not connect. Check the address and credentials.",
   "validating": "Checking connection",
   "continueLabel": "Continue",

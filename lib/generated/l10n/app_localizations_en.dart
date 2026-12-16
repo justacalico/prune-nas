@@ -532,6 +532,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get adminPassword => 'Administrator password';
 
   @override
+  String get otpToken => 'One-time password (if required)';
+
+  @override
   String get connectionFailed =>
       'Could not connect. Check the address and credentials.';
 
@@ -1082,6 +1085,9 @@ class AppLocalizationsEnGb extends AppLocalizationsEn {
 
   @override
   String get adminPassword => 'Administrator password';
+
+  @override
+  String get otpToken => 'One-time passcode (if required)';
 
   @override
   String get connectionFailed =>

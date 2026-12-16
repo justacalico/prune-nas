@@ -21,7 +21,11 @@ void main() {
   });
 
   testWidgets('failed update checks render the failure state', (tester) async {
-    final controller = await pumpPrune(tester, navIndex: 10, api: const EmptyPruneApi());
+    final controller = await pumpPrune(
+      tester,
+      navIndex: 10,
+      api: const EmptyPruneApi(),
+    );
     await controller.checkUpdates();
     await tester.pumpAndSettle();
     expect(controller.updateState?.failed, isTrue);
@@ -29,8 +33,14 @@ void main() {
     await finishSurfaceSize(tester);
   });
 
-  testWidgets('up-to-date update checks render the current version', (tester) async {
-    final controller = await pumpPrune(tester, navIndex: 10, api: const UpToDatePruneApi());
+  testWidgets('up-to-date update checks render the current version', (
+    tester,
+  ) async {
+    final controller = await pumpPrune(
+      tester,
+      navIndex: 10,
+      api: const UpToDatePruneApi(),
+    );
     await controller.checkUpdates();
     await tester.pumpAndSettle();
     expect(find.text('Up to date · 0.1.0'), findsOneWidget);

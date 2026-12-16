@@ -15,9 +15,19 @@ class SnapshotsPage extends StatelessWidget {
     final values = await showOperationDialog(
       context: context,
       title: l10n.createSnapshot,
-      fields: [OperationField('dataset', l10n.dataset), OperationField('name', l10n.name), OperationField('retention', l10n.retention)],
+      fields: [
+        OperationField('dataset', l10n.dataset),
+        OperationField('name', l10n.name),
+        OperationField('retention', l10n.retention),
+      ],
     );
-    if (values != null && context.mounted) await context.read<PruneController>().runAction('snapshots', 'create', values);
+    if (values != null && context.mounted) {
+      await context.read<PruneController>().runAction(
+        'snapshots',
+        'create',
+        values,
+      );
+    }
   }
 
   @override
@@ -29,10 +39,20 @@ class SnapshotsPage extends StatelessWidget {
       title: l10n.navSnapshots,
       subtitle: l10n.snapshotsSubtitle,
       onRefresh: state.refresh,
-      actions: [FilledButton.icon(onPressed: () => createSnapshot(context), icon: const Icon(Icons.add_a_photo_outlined, size: 18), label: Text(l10n.createSnapshot))],
+      actions: [
+        FilledButton.icon(
+          onPressed: () => createSnapshot(context),
+          icon: const Icon(Icons.add_a_photo_outlined, size: 18),
+          label: Text(l10n.createSnapshot),
+        ),
+      ],
       children: [
         if (snapshots.isEmpty)
-          EmptyPanel(icon: Icons.photo_camera_outlined, title: l10n.noSnapshotsTitle, message: l10n.noSnapshotsMessage)
+          EmptyPanel(
+            icon: Icons.photo_camera_outlined,
+            title: l10n.noSnapshotsTitle,
+            message: l10n.noSnapshotsMessage,
+          )
         else
           Panel(
             padding: EdgeInsets.zero,
@@ -42,13 +62,30 @@ class SnapshotsPage extends StatelessWidget {
                   ListTile(
                     leading: const Icon(Icons.photo_camera_outlined),
                     title: Text(snapshot.name),
-                    subtitle: Text('${snapshot.dataset} · ${snapshot.created} · ${snapshot.retention}'),
+                    subtitle: Text(
+                      '${snapshot.dataset} · ${snapshot.created} · ${snapshot.retention}',
+                    ),
                     trailing: Wrap(
                       spacing: 4,
                       children: [
-                        if (snapshot.recursive) Chip(label: Text(l10n.recursive)),
-                        IconButton(onPressed: () => state.runAction('snapshot:${snapshot.name}', 'rollback'), icon: const Icon(Icons.restore, size: 19), tooltip: l10n.rollback),
-                        IconButton(onPressed: () => state.runAction('snapshot:${snapshot.name}', 'delete'), icon: const Icon(Icons.delete_outline, size: 19), tooltip: l10n.delete),
+                        if (snapshot.recursive)
+                          Chip(label: Text(l10n.recursive)),
+                        IconButton(
+                          onPressed: () => state.runAction(
+                            'snapshot:${snapshot.name}',
+                            'rollback',
+                          ),
+                          icon: const Icon(Icons.restore, size: 19),
+                          tooltip: l10n.rollback,
+                        ),
+                        IconButton(
+                          onPressed: () => state.runAction(
+                            'snapshot:${snapshot.name}',
+                            'delete',
+                          ),
+                          icon: const Icon(Icons.delete_outline, size: 19),
+                          tooltip: l10n.delete,
+                        ),
                       ],
                     ),
                   ),

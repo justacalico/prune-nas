@@ -31,33 +31,60 @@ class EmptyPruneApi implements PruneApi {
 
   @override
   Future<DashboardData> loadDashboard() async => DashboardData(
-        status: ServerStatus(configured: configured, connected: false, hostname: '', trueNasVersion: '', pruneVersion: '0.1.0', serverAddress: ''),
-        cpu: const Metric(label: 'CPU', value: 0, maximum: 0, displayValue: '', color: Color(0xFF5B8DEF)),
-        memory: const Metric(label: 'Memory', value: 0, maximum: 0, displayValue: '', color: Color(0xFF8B5CF6)),
-        pools: const [],
-        disks: const [],
-        shares: const [],
-        apps: const [],
-        vms: const [],
-        snapshots: const [],
-        replications: const [],
-        activity: const [],
-        health: emptyHealth,
-      );
+    status: ServerStatus(
+      configured: configured,
+      connected: false,
+      hostname: '',
+      trueNasVersion: '',
+      pruneVersion: '0.1.0',
+      serverAddress: '',
+    ),
+    cpu: const Metric(
+      label: 'CPU',
+      value: 0,
+      maximum: 0,
+      displayValue: '',
+      color: Color(0xFF5B8DEF),
+    ),
+    memory: const Metric(
+      label: 'Memory',
+      value: 0,
+      maximum: 0,
+      displayValue: '',
+      color: Color(0xFF8B5CF6),
+    ),
+    pools: const [],
+    disks: const [],
+    shares: const [],
+    apps: const [],
+    vms: const [],
+    snapshots: const [],
+    replications: const [],
+    activity: const [],
+    health: emptyHealth,
+  );
 
   @override
   Future<List<FileEntry>> listFiles(String path) async => const [];
 
   @override
-  Future<OperationResult> bootstrap(String username, String password, String serverAddress) async => const OperationResult(false, 'failed');
+  Future<OperationResult> bootstrap(
+    String username,
+    String password,
+    String serverAddress, [
+    String otpToken = '',
+  ]) async => const OperationResult(false, 'failed');
 
   @override
-  Future<OperationResult> runAction(String target, String action, Map<String, String> values) async => const OperationResult(true, 'started');
+  Future<OperationResult> runAction(
+    String target,
+    String action,
+    Map<String, String> values,
+  ) async => const OperationResult(true, 'started');
 
   @override
   Future<UpdateState> checkUpdates() async => throw StateError('offline');
 }
-
 
 class SlowFilesPruneApi extends DemoPruneApi {
   var calls = 0;
@@ -75,14 +102,14 @@ class UpToDatePruneApi extends DemoPruneApi {
 
   @override
   Future<UpdateState> checkUpdates() async => const UpdateState(
-        checking: false,
-        failed: false,
-        updateAvailable: false,
-        currentVersion: '0.1.0',
-        latestVersion: '0.1.0',
-        releaseUrl: '',
-        releasesUrl: '',
-      );
+    checking: false,
+    failed: false,
+    updateAvailable: false,
+    currentVersion: '0.1.0',
+    latestVersion: '0.1.0',
+    releaseUrl: '',
+    releasesUrl: '',
+  );
 }
 
 class FailingPruneApi extends DemoPruneApi {
@@ -128,9 +155,12 @@ Future<void> loadTestFonts() async {
     ..addFont(rootBundle.load('assets/fonts/Inter-SemiBold.ttf'))
     ..addFont(rootBundle.load('assets/fonts/Inter-Bold.ttf'));
   await loader.load();
-  final iconFile = File('/home/calico/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf');
+  final iconFile = File(
+    '/home/calico/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+  );
   if (iconFile.existsSync()) {
-    final icons = FontLoader('MaterialIcons')..addFont(Future.value(ByteData.sublistView(iconFile.readAsBytesSync())));
+    final icons = FontLoader('MaterialIcons')
+      ..addFont(Future.value(ByteData.sublistView(iconFile.readAsBytesSync())));
     await icons.load();
   }
 }
@@ -144,7 +174,11 @@ Future<PruneController> pumpPrune(
   Size size = const Size(1440, 1100),
   Map<String, Object> preferences = const {},
 }) async {
-  SharedPreferences.setMockInitialValues({'advanced': advanced, if (locale != null) 'language': locale.languageCode, ...preferences});
+  SharedPreferences.setMockInitialValues({
+    'advanced': advanced,
+    if (locale != null) 'language': locale.languageCode,
+    ...preferences,
+  });
   await tester.binding.setSurfaceSize(size);
   final controller = PruneController(api);
   await tester.pumpWidget(PruneRoot(api: api, controller: controller));
@@ -160,7 +194,11 @@ Future<void> finishSurfaceSize(WidgetTester tester) async {
   await tester.binding.setSurfaceSize(null);
 }
 
-Future<void> tapText(WidgetTester tester, String text, {bool settle = true}) async {
+Future<void> tapText(
+  WidgetTester tester,
+  String text, {
+  bool settle = true,
+}) async {
   await tester.tap(find.text(text).first);
   if (settle) {
     await tester.pumpAndSettle();
@@ -169,7 +207,11 @@ Future<void> tapText(WidgetTester tester, String text, {bool settle = true}) asy
   }
 }
 
-Future<void> tapIcon(WidgetTester tester, IconData icon, {bool first = true}) async {
+Future<void> tapIcon(
+  WidgetTester tester,
+  IconData icon, {
+  bool first = true,
+}) async {
   final matches = find.byIcon(icon);
   await tester.tap(first ? matches.first : matches.last);
   await tester.pumpAndSettle();

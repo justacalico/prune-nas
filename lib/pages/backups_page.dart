@@ -15,9 +15,20 @@ class BackupsPage extends StatelessWidget {
     final values = await showOperationDialog(
       context: context,
       title: l10n.newReplication,
-      fields: [OperationField('name', l10n.name), OperationField('source', l10n.source), OperationField('target', l10n.target), OperationField('transport', l10n.transport)],
+      fields: [
+        OperationField('name', l10n.name),
+        OperationField('source', l10n.source),
+        OperationField('target', l10n.target),
+        OperationField('transport', l10n.transport),
+      ],
     );
-    if (values != null && context.mounted) await context.read<PruneController>().runAction('backups', 'create-replication', values);
+    if (values != null && context.mounted) {
+      await context.read<PruneController>().runAction(
+        'backups',
+        'create-replication',
+        values,
+      );
+    }
   }
 
   @override
@@ -29,17 +40,38 @@ class BackupsPage extends StatelessWidget {
       title: l10n.navBackups,
       subtitle: l10n.backupsSubtitle,
       onRefresh: state.refresh,
-      actions: [FilledButton.icon(onPressed: () => createReplication(context), icon: const Icon(Icons.add, size: 18), label: Text(l10n.newReplication))],
+      actions: [
+        FilledButton.icon(
+          onPressed: () => createReplication(context),
+          icon: const Icon(Icons.add, size: 18),
+          label: Text(l10n.newReplication),
+        ),
+      ],
       children: [
         if (jobs.isEmpty)
-          EmptyPanel(icon: Icons.backup_outlined, title: l10n.noBackupsTitle, message: l10n.noBackupsMessage)
+          EmptyPanel(
+            icon: Icons.backup_outlined,
+            title: l10n.noBackupsTitle,
+            message: l10n.noBackupsMessage,
+          )
         else
           for (final job in jobs) ...[
             Panel(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(children: [Expanded(child: Text(job.name, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))), StatusPill(label: job.status)]),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          job.name,
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                      StatusPill(label: job.status),
+                    ],
+                  ),
                   const SizedBox(height: 12),
                   DetailRow(label: l10n.source, value: job.source),
                   DetailRow(label: l10n.target, value: job.target),
@@ -51,8 +83,20 @@ class BackupsPage extends StatelessWidget {
                   Wrap(
                     spacing: 8,
                     children: [
-                      OutlinedButton.icon(onPressed: () => state.runAction('replication:${job.name}', 'run'), icon: const Icon(Icons.play_arrow, size: 18), label: Text(l10n.start)),
-                      OutlinedButton.icon(onPressed: () => state.runAction('replication:${job.name}', 'restore'), icon: const Icon(Icons.restore, size: 18), label: Text(l10n.restore)),
+                      OutlinedButton.icon(
+                        onPressed: () =>
+                            state.runAction('replication:${job.name}', 'run'),
+                        icon: const Icon(Icons.play_arrow, size: 18),
+                        label: Text(l10n.start),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: () => state.runAction(
+                          'replication:${job.name}',
+                          'restore',
+                        ),
+                        icon: const Icon(Icons.restore, size: 18),
+                        label: Text(l10n.restore),
+                      ),
                     ],
                   ),
                 ],

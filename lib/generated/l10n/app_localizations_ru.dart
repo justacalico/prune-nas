@@ -535,6 +535,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get adminPassword => 'Пароль администратора';
 
   @override
+  String get otpToken => 'Одноразовый пароль (если требуется)';
+
+  @override
   String get connectionFailed =>
       'Не удалось подключиться. Проверьте адрес и учётные данные.';
 

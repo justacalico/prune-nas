@@ -19,40 +19,77 @@ class HealthPage extends StatelessWidget {
       title: l10n.navHealth,
       subtitle: l10n.healthSubtitle,
       onRefresh: state.refresh,
-      actions: [FilledButton.icon(onPressed: () => state.runAction('health', 'diagnostics'), icon: const Icon(Icons.fact_check_outlined, size: 18), label: Text(l10n.runDiagnostics))],
+      actions: [
+        FilledButton.icon(
+          onPressed: () => state.runAction('health', 'diagnostics'),
+          icon: const Icon(Icons.fact_check_outlined, size: 18),
+          label: Text(l10n.runDiagnostics),
+        ),
+      ],
       children: [
         if (health == null || data == null)
-          EmptyPanel(icon: Icons.monitor_heart_outlined, title: l10n.noDataTitle, message: l10n.noDataMessage)
+          EmptyPanel(
+            icon: Icons.monitor_heart_outlined,
+            title: l10n.noDataTitle,
+            message: l10n.noDataMessage,
+          )
         else ...[
-          LayoutBuilder(builder: (context, constraints) {
-            final wide = constraints.maxWidth > 780;
-            final system = Panel(
-              child: Column(
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final wide = constraints.maxWidth > 780;
+              final system = Panel(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    sectionLabel(context, l10n.system),
+                    const SizedBox(height: 14),
+                    DetailRow(
+                      label: l10n.cpu,
+                      value: '${health.cpuModel} · ${health.cpuPercent}%',
+                    ),
+                    DetailRow(label: l10n.memory, value: health.memoryText),
+                    DetailRow(label: l10n.network, value: health.networkText),
+                  ],
+                ),
+              );
+              final ups = Panel(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    sectionLabel(context, l10n.ups),
+                    const SizedBox(height: 14),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            health.upsStatus,
+                            style: Theme.of(context).textTheme.titleMedium
+                                ?.copyWith(fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                        StatusPill(label: health.upsStatus),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(health.upsDetail),
+                  ],
+                ),
+              );
+              if (!wide) {
+                return Column(
+                  children: [system, const SizedBox(height: 16), ups],
+                );
+              }
+              return Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  sectionLabel(context, l10n.system),
-                  const SizedBox(height: 14),
-                  DetailRow(label: l10n.cpu, value: '${health.cpuModel} · ${health.cpuPercent}%'),
-                  DetailRow(label: l10n.memory, value: health.memoryText),
-                  DetailRow(label: l10n.network, value: health.networkText),
+                  Expanded(child: system),
+                  const SizedBox(width: 16),
+                  Expanded(child: ups),
                 ],
-              ),
-            );
-            final ups = Panel(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  sectionLabel(context, l10n.ups),
-                  const SizedBox(height: 14),
-                  Row(children: [Expanded(child: Text(health.upsStatus, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))), StatusPill(label: health.upsStatus)]),
-                  const SizedBox(height: 8),
-                  Text(health.upsDetail),
-                ],
-              ),
-            );
-            if (!wide) return Column(children: [system, const SizedBox(height: 16), ups]);
-            return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: system), const SizedBox(width: 16), Expanded(child: ups)]);
-          }),
+              );
+            },
+          ),
           const SizedBox(height: 16),
           sectionLabel(context, l10n.temperatures),
           const SizedBox(height: 12),
@@ -62,10 +99,18 @@ class HealthPage extends StatelessWidget {
               children: [
                 for (final disk in data.disks)
                   ListTile(
-                    leading: Icon(Icons.thermostat, color: disk.temperature > 45 ? PruneTheme.warning : PruneTheme.success),
+                    leading: Icon(
+                      Icons.thermostat,
+                      color: disk.temperature > 45
+                          ? PruneTheme.warning
+                          : PruneTheme.success,
+                    ),
                     title: Text(disk.name),
                     subtitle: Text('${disk.smartStatus} · ${disk.pool}'),
-                    trailing: Text('${disk.temperature}°C', style: const TextStyle(fontWeight: FontWeight.w700)),
+                    trailing: Text(
+                      '${disk.temperature}°C',
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
                   ),
               ],
             ),
@@ -82,7 +127,17 @@ class HealthPage extends StatelessWidget {
                       for (final advisory in health.advisories)
                         Padding(
                           padding: const EdgeInsets.symmetric(vertical: 5),
-                          child: Row(children: [const Icon(Icons.warning_amber_rounded, color: PruneTheme.warning, size: 18), const SizedBox(width: 8), Expanded(child: Text(advisory))]),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.warning_amber_rounded,
+                                color: PruneTheme.warning,
+                                size: 18,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(child: Text(advisory)),
+                            ],
+                          ),
                         ),
                     ],
                   ),

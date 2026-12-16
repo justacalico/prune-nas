@@ -18,13 +18,13 @@ class ServerStatus {
   });
 
   factory ServerStatus.fromJson(Map<String, dynamic> json) => ServerStatus(
-        configured: json['configured'] == true,
-        connected: json['connected'] == true,
-        hostname: json['hostname'] as String? ?? '',
-        trueNasVersion: json['truenas_version'] as String? ?? '',
-        pruneVersion: json['prune_version'] as String? ?? '',
-        serverAddress: json['server_address'] as String? ?? '',
-      );
+    configured: json['configured'] == true,
+    connected: json['connected'] == true,
+    hostname: json['hostname'] as String? ?? '',
+    trueNasVersion: json['truenas_version'] as String? ?? '',
+    pruneVersion: json['prune_version'] as String? ?? '',
+    serverAddress: json['server_address'] as String? ?? '',
+  );
 }
 
 class Metric {
@@ -44,7 +44,8 @@ class Metric {
     required this.color,
   });
 
-  double get fraction => maximum <= 0 ? 0 : (value / maximum).clamp(0, 1).toDouble();
+  double get fraction =>
+      maximum <= 0 ? 0 : (value / maximum).clamp(0, 1).toDouble();
 }
 
 class PoolInfo {
@@ -291,7 +292,8 @@ class DashboardData {
   });
 
   int get runningJobs => activity.where((item) => item.running).length;
-  int get activeAlerts => activity.where((item) => !item.dismissed && item.level != 'info').length;
+  int get activeAlerts =>
+      activity.where((item) => !item.dismissed && item.level != 'info').length;
   int get uptimeSeconds => 3660;
 }
 

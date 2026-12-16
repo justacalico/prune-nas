@@ -8,7 +8,12 @@ class OperationField {
   final String initialValue;
   final bool obscure;
 
-  const OperationField(this.key, this.label, {this.initialValue = '', this.obscure = false});
+  const OperationField(
+    this.key,
+    this.label, {
+    this.initialValue = '',
+    this.obscure = false,
+  });
 }
 
 Future<Map<String, String>?> showOperationDialog({
@@ -33,7 +38,10 @@ class OperationDialog extends StatefulWidget {
 }
 
 class OperationDialogState extends State<OperationDialog> {
-  late final controllers = {for (final field in widget.fields) field.key: TextEditingController(text: field.initialValue)};
+  late final controllers = {
+    for (final field in widget.fields)
+      field.key: TextEditingController(text: field.initialValue),
+  };
 
   @override
   void dispose() {
@@ -54,16 +62,26 @@ class OperationDialogState extends State<OperationDialog> {
           mainAxisSize: MainAxisSize.min,
           children: [
             for (final field in widget.fields) ...[
-              TextField(controller: controllers[field.key], obscureText: field.obscure, decoration: InputDecoration(labelText: field.label)),
+              TextField(
+                controller: controllers[field.key],
+                obscureText: field.obscure,
+                decoration: InputDecoration(labelText: field.label),
+              ),
               const SizedBox(height: 12),
             ],
           ],
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.cancel)),
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.cancel),
+        ),
         FilledButton(
-          onPressed: () => Navigator.pop(context, {for (final field in widget.fields) field.key: controllers[field.key]!.text}),
+          onPressed: () => Navigator.pop(context, {
+            for (final field in widget.fields)
+              field.key: controllers[field.key]!.text,
+          }),
           child: Text(l10n.save),
         ),
       ],

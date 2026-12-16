@@ -20,7 +20,11 @@ class ActivityPage extends StatelessWidget {
       onRefresh: state.refresh,
       children: [
         if (items.isEmpty)
-          EmptyPanel(icon: Icons.notifications_none, title: l10n.noActivityTitle, message: l10n.noActivityMessage)
+          EmptyPanel(
+            icon: Icons.notifications_none,
+            title: l10n.noActivityTitle,
+            message: l10n.noActivityMessage,
+          )
         else
           for (final item in items) ...[
             Panel(
@@ -29,25 +33,60 @@ class ActivityPage extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Icon(item.running ? Icons.sync : item.level == 'warning' ? Icons.warning_amber_rounded : Icons.info_outline, color: statusColor(item.level)),
+                      Icon(
+                        item.running
+                            ? Icons.sync
+                            : item.level == 'warning'
+                            ? Icons.warning_amber_rounded
+                            : Icons.info_outline,
+                        color: statusColor(item.level),
+                      ),
                       const SizedBox(width: 12),
-                      Expanded(child: Text(item.title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
-                      StatusPill(label: item.running ? l10n.running : item.level),
+                      Expanded(
+                        child: Text(
+                          item.title,
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                      StatusPill(
+                        label: item.running ? l10n.running : item.level,
+                      ),
                     ],
                   ),
                   const SizedBox(height: 8),
-                  Text(item.detail, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.62))),
+                  Text(
+                    item.detail,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurface
+                          .withValues(alpha: 0.62),
+                    ),
+                  ),
                   const SizedBox(height: 8),
-                  Text(item.created, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.48))),
+                  Text(
+                    item.created,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurface
+                          .withValues(alpha: 0.48),
+                    ),
+                  ),
                   if (item.running) ...[
                     const SizedBox(height: 12),
-                    LinearProgressIndicator(value: item.progress / 100, minHeight: 7, borderRadius: BorderRadius.circular(5)),
+                    LinearProgressIndicator(
+                      value: item.progress / 100,
+                      minHeight: 7,
+                      borderRadius: BorderRadius.circular(5),
+                    ),
                     const SizedBox(height: 4),
                     Text('${item.progress}%'),
                   ],
                   if (!item.dismissed) ...[
                     const SizedBox(height: 10),
-                    TextButton(onPressed: () => state.runAction('activity:${item.id}', 'dismiss'), child: Text(l10n.dismiss)),
+                    TextButton(
+                      onPressed: () =>
+                          state.runAction('activity:${item.id}', 'dismiss'),
+                      child: Text(l10n.dismiss),
+                    ),
                   ],
                 ],
               ),

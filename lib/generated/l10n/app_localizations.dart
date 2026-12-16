@@ -1123,6 +1123,12 @@ abstract class AppLocalizations {
   /// **'Administrator password'**
   String get adminPassword;
 
+  /// No description provided for @otpToken.
+  ///
+  /// In en_GB, this message translates to:
+  /// **'One-time passcode (if required)'**
+  String get otpToken;
+
   /// No description provided for @connectionFailed.
   ///
   /// In en_GB, this message translates to:

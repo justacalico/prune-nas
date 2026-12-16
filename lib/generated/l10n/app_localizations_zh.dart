@@ -522,6 +522,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get adminPassword => '管理员密码';
 
   @override
+  String get otpToken => '一次性密码（如需要）';
+
+  @override
   String get connectionFailed => '无法连接。请检查地址和凭据。';
 
   @override
