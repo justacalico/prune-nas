@@ -182,24 +182,30 @@
   "save": "Save",
   "username": "Username",
   "password": "Password",
-  "refresh": "Refresh"
-,
+  "refresh": "Refresh",
   "signInTitle": "Sign in to Prune",
   "signInIntro": "Use your local Prune account.",
   "signIn": "Sign in",
-  "signInFailed": "Incorrect username, password or code."
-,
-  "signOut": "Sign out"
-,
+  "signInFailed": "Incorrect username, password or code.",
+  "signOut": "Sign out",
   "currentPassword": "Current password",
   "newPassword": "New password",
   "mfaSetup": "Set up two-factor sign-in",
   "mfaSecret": "Add this secret to your authenticator app, then enter the current code.",
   "authenticationCode": "Authentication code",
   "enable": "Enable",
-  "disableMfa": "Disable MFA"
-,
+  "disableMfa": "Disable MFA",
   "emailRecipient": "Email recipient",
   "webhookUrl": "Webhook URL",
-  "test": "Test"
+  "test": "Test",
+  "confirmDestructiveTitle": "Confirm destructive action",
+  "confirmPoolBody": "Creating a pool erases the selected disks. Continue?",
+  "confirmRollbackBody": "Rolling back destroys changes made after this snapshot. Continue?",
+  "confirmSnapshotDeleteBody": "Delete this snapshot? This cannot be undone.",
+  "continueAction": "Continue",
+  "confirmDuplicateSerialsBody": "The selected disks have duplicate or missing serial numbers. Only continue if you are certain they are the correct disks.",
+  "confirmVmDeleteBody": "Deleting this VM permanently deletes every virtual disk attached to it.",
+  "upsConfigured": "UPS configured",
+  "upsNotConfigured": "No UPS configured",
+  "noUpsConfigured": "Connect a UPS in TrueNAS to monitor power events."
 }

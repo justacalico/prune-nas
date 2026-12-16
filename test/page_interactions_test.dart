@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prune/api/demo_prune_api.dart';
+import 'package:prune/api/models.dart';
 import 'package:prune/prune_controller.dart';
 import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
 
@@ -12,6 +13,49 @@ Future<void> saveDialog(WidgetTester tester, List<String> values) async {
     await tester.enterText(fields.at(index), values[index]);
   }
   await tapText(tester, 'Save');
+}
+
+class MissingSerialApi extends DemoPruneApi {
+  const MissingSerialApi();
+
+  @override
+  Future<DashboardData> loadDashboard() async {
+    final data = DemoPruneApi.dashboard();
+    return DashboardData(
+      status: data.status,
+      cpu: data.cpu,
+      memory: data.memory,
+      pools: data.pools,
+      disks: const [
+        DiskInfo(
+          name: 'vdb',
+          serial: '',
+          pool: '',
+          status: 'online',
+          size: 1000000000,
+          temperature: 0,
+          smartStatus: 'unknown',
+        ),
+      ],
+      shares: data.shares,
+      apps: data.apps,
+      vms: data.vms,
+      snapshots: data.snapshots,
+      replications: data.replications,
+      activity: data.activity,
+      health: data.health,
+    );
+  }
+}
+
+class CertificateStatusApi extends DemoPruneApi {
+  const CertificateStatusApi();
+
+  @override
+  Future<DashboardData> loadDashboard() async => DemoPruneApi.dashboard(
+    certificateFingerprint:
+        '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
+  );
 }
 
 void main() {
@@ -38,20 +82,20 @@ void main() {
     expect(launcher.urls, contains('http://nas.home:8096'));
     await tapText(tester, 'Stop');
     await tapText(tester, 'Update app');
-    await tapText(tester, 'Logs');
     await finishSurfaceSize(tester);
   });
 
   testWidgets('folder creation, user creation and share actions run', (
     tester,
   ) async {
-    await pumpPrune(tester, navIndex: 2, advanced: true);
+    final controller = await pumpPrune(tester, navIndex: 2, advanced: true);
     await tapText(tester, 'New user');
     await saveDialog(tester, ['calico', 'secret']);
     await tapText(tester, 'New folder');
     await saveDialog(tester, ['Media', 'tank', '1 TiB']);
-    await tapText(tester, 'Edit');
     await tapText(tester, 'Browse');
+    expect(controller.navIndex, 3);
+    expect(controller.currentPath, '/mnt/tank/media');
     await finishSurfaceSize(tester);
   });
 
@@ -77,33 +121,42 @@ void main() {
   testWidgets('snapshot creation and actions run', (tester) async {
     await pumpPrune(tester, navIndex: 4);
     await tapText(tester, 'Create snapshot');
-    await saveDialog(tester, ['tank/media', 'manual-test', '30 days']);
+    await saveDialog(tester, ['tank/media', 'manual-test']);
     await tapIcon(tester, Icons.restore);
+    await tapText(tester, 'Continue');
     await tapIcon(tester, Icons.delete_outline);
+    await tapText(tester, 'Continue');
     await finishSurfaceSize(tester);
   });
 
   testWidgets('replication creation and actions run', (tester) async {
     await pumpPrune(tester, navIndex: 5);
     await tapText(tester, 'New replication');
-    await saveDialog(tester, [
-      'offsite',
-      'tank/backups',
-      'remote/backups',
-      'ssh',
-    ]);
+    await saveDialog(tester, ['offsite', 'tank/backups', 'remote/backups']);
     await tapText(tester, 'Start');
-    await tapText(tester, 'Restore');
     await finishSurfaceSize(tester);
   });
 
   testWidgets('storage creation and pool actions run', (tester) async {
     await pumpPrune(tester, navIndex: 1, advanced: true);
     await tapText(tester, 'Create pool');
-    await saveDialog(tester, ['tank', 'raidz2']);
+    await saveDialog(tester, ['tank', 'raidz2', 'vdb vdc vdd']);
+    await tapText(tester, 'Continue');
     await tapText(tester, 'Scrub now');
-    await tapText(tester, 'Expand pool');
-    await tapText(tester, 'Replace drive');
+    await finishSurfaceSize(tester);
+  });
+
+  testWidgets('pool creation warns and can cancel duplicate serial disks', (
+    tester,
+  ) async {
+    await pumpPrune(tester, api: const MissingSerialApi(), navIndex: 1);
+    await tapText(tester, 'Create pool');
+    await saveDialog(tester, ['testpool', 'stripe', 'vdb']);
+    expect(
+      find.textContaining('duplicate or missing serial numbers'),
+      findsOneWidget,
+    );
+    await tapText(tester, 'Cancel');
     await finishSurfaceSize(tester);
   });
 
@@ -113,20 +166,15 @@ void main() {
     await saveDialog(tester, ['test', 'Linux', '4096', '2']);
     await tapText(tester, 'Stop');
     await tapText(tester, 'Restart');
-    await tapText(tester, 'Console');
     await tapText(tester, 'Clone');
+    await tapText(tester, 'Delete');
+    await tapText(tester, 'Continue');
     await finishSurfaceSize(tester);
   });
 
   testWidgets('activity dismiss action runs', (tester) async {
     await pumpPrune(tester, navIndex: 8);
     await tapText(tester, 'Dismiss');
-    await finishSurfaceSize(tester);
-  });
-
-  testWidgets('health diagnostics action runs', (tester) async {
-    await pumpPrune(tester, navIndex: 9);
-    await tapText(tester, 'Run diagnostics');
     await finishSurfaceSize(tester);
   });
 
@@ -183,6 +231,14 @@ void main() {
       launcher.urls,
       contains('https://gitlab.com/HttpAnimations/prune-nas/-/releases'),
     );
+    await finishSurfaceSize(tester);
+  });
+
+  testWidgets('settings shows the pinned certificate fingerprint', (
+    tester,
+  ) async {
+    await pumpPrune(tester, api: const CertificateStatusApi(), navIndex: 10);
+    expect(find.text('Certificate fingerprint'), findsOneWidget);
     await finishSurfaceSize(tester);
   });
 

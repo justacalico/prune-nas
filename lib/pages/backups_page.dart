@@ -19,11 +19,11 @@ class BackupsPage extends StatelessWidget {
         OperationField('name', l10n.name),
         OperationField('source', l10n.source),
         OperationField('target', l10n.target),
-        OperationField('transport', l10n.transport),
       ],
     );
     if (values != null && context.mounted) {
-      await context.read<PruneController>().runAction(
+      await context.read<PruneController>().runOperation(
+        context,
         'replications',
         'create',
         values,
@@ -84,16 +84,13 @@ class BackupsPage extends StatelessWidget {
                     spacing: 8,
                     children: [
                       OutlinedButton.icon(
-                        onPressed: () =>
-                            state.runAction('replication:${job.id}', 'run'),
+                        onPressed: () => state.runOperation(
+                          context,
+                          'replication:${job.id}',
+                          'run',
+                        ),
                         icon: const Icon(Icons.play_arrow, size: 18),
                         label: Text(l10n.start),
-                      ),
-                      OutlinedButton.icon(
-                        onPressed: () =>
-                            state.runAction('replication:${job.id}', 'restore'),
-                        icon: const Icon(Icons.restore, size: 18),
-                        label: Text(l10n.restore),
                       ),
                     ],
                   ),

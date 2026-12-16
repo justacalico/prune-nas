@@ -621,4 +621,40 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get test => 'Проверить';
+
+  @override
+  String get confirmDestructiveTitle => 'Подтвердите разрушающее действие';
+
+  @override
+  String get confirmPoolBody =>
+      'Создание пула сотрёт данные на выбранных дисках. Продолжить?';
+
+  @override
+  String get confirmRollbackBody =>
+      'Откат уничтожит изменения, сделанные после этого снимка. Продолжить?';
+
+  @override
+  String get confirmSnapshotDeleteBody =>
+      'Удалить этот снимок? Это действие нельзя отменить.';
+
+  @override
+  String get continueAction => 'Продолжить';
+
+  @override
+  String get confirmDuplicateSerialsBody =>
+      'У выбранных дисков повторяются или отсутствуют серийные номера. Продолжайте, только если уверены, что выбраны правильные диски.';
+
+  @override
+  String get confirmVmDeleteBody =>
+      'Удаление этой ВМ навсегда удалит все подключённые к ней виртуальные диски.';
+
+  @override
+  String get upsConfigured => 'ИБП настроен';
+
+  @override
+  String get upsNotConfigured => 'ИБП не настроен';
+
+  @override
+  String get noUpsConfigured =>
+      'Подключите ИБП в TrueNAS, чтобы отслеживать события питания.';
 }

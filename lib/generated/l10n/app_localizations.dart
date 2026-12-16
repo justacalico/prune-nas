@@ -1290,6 +1290,66 @@ abstract class AppLocalizations {
   /// In en_GB, this message translates to:
   /// **'Test'**
   String get test;
+
+  /// No description provided for @confirmDestructiveTitle.
+  ///
+  /// In en_GB, this message translates to:
+  /// **'Confirm destructive action'**
+  String get confirmDestructiveTitle;
+
+  /// No description provided for @confirmPoolBody.
+  ///
+  /// In en_GB, this message translates to:
+  /// **'Creating a pool erases the selected disks. Continue?'**
+  String get confirmPoolBody;
+
+  /// No description provided for @confirmRollbackBody.
+  ///
+  /// In en_GB, this message translates to:
+  /// **'Rolling back destroys changes made after this snapshot. Continue?'**
+  String get confirmRollbackBody;
+
+  /// No description provided for @confirmSnapshotDeleteBody.
+  ///
+  /// In en_GB, this message translates to:
+  /// **'Delete this snapshot? This cannot be undone.'**
+  String get confirmSnapshotDeleteBody;
+
+  /// No description provided for @continueAction.
+  ///
+  /// In en_GB, this message translates to:
+  /// **'Continue'**
+  String get continueAction;
+
+  /// No description provided for @confirmDuplicateSerialsBody.
+  ///
+  /// In en_GB, this message translates to:
+  /// **'The selected disks have duplicate or missing serial numbers. Only continue if you are certain they are the correct disks.'**
+  String get confirmDuplicateSerialsBody;
+
+  /// No description provided for @confirmVmDeleteBody.
+  ///
+  /// In en_GB, this message translates to:
+  /// **'Deleting this VM permanently deletes every virtual disk attached to it.'**
+  String get confirmVmDeleteBody;
+
+  /// No description provided for @upsConfigured.
+  ///
+  /// In en_GB, this message translates to:
+  /// **'UPS configured'**
+  String get upsConfigured;
+
+  /// No description provided for @upsNotConfigured.
+  ///
+  /// In en_GB, this message translates to:
+  /// **'No UPS configured'**
+  String get upsNotConfigured;
+
+  /// No description provided for @noUpsConfigured.
+  ///
+  /// In en_GB, this message translates to:
+  /// **'Connect a UPS in TrueNAS to monitor power events.'**
+  String get noUpsConfigured;
 }
 
 class _AppLocalizationsDelegate

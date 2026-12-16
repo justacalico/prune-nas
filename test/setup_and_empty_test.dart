@@ -34,6 +34,57 @@ class UntrustedCertificateApi extends DemoPruneApi {
   }
 }
 
+class MissingHealthDataApi extends DemoPruneApi {
+  const MissingHealthDataApi();
+
+  @override
+  Future<DashboardData> loadDashboard() async {
+    final data = await super.loadDashboard();
+    return DashboardData(
+      status: data.status,
+      cpu: data.cpu,
+      memory: data.memory,
+      pools: data.pools,
+      disks: const [
+        DiskInfo(
+          name: 'vda',
+          serial: '',
+          pool: '',
+          status: 'online',
+          size: 1024,
+          temperature: null,
+          smartStatus: 'unknown',
+        ),
+      ],
+      shares: data.shares,
+      apps: data.apps,
+      vms: data.vms,
+      snapshots: data.snapshots,
+      replications: data.replications,
+      activity: data.activity,
+      health: const HealthInfo(
+        cpuModel: 'CPU',
+        cpuCores: 1,
+        cpuPercent: 0,
+        memoryPercent: 0,
+        memoryText: '',
+        networkText: '',
+        upsStatus: 'not_configured',
+        upsDetail: '',
+        advisories: [],
+      ),
+    );
+  }
+}
+
+class ThrowingProbeApi extends DemoPruneApi {
+  const ThrowingProbeApi() : super(configured: false);
+
+  @override
+  Future<CertificateProbe> probeCertificate(String serverAddress) async =>
+      throw StateError('offline');
+}
+
 void main() {
   testWidgets('setup validates and reports a failed connection', (
     tester,
@@ -72,6 +123,11 @@ void main() {
     await tapText(tester, 'Continue');
     expect(find.text('Check the TrueNAS certificate'), findsOneWidget);
     expect(api.bootstrapCalls, 0);
+    await tester.enterText(find.byType(TextField).at(0), 'https://other.local');
+    await tester.pumpAndSettle();
+    expect(find.text('Check the TrueNAS certificate'), findsNothing);
+    await tapText(tester, 'Continue');
+    expect(find.text('Check the TrueNAS certificate'), findsOneWidget);
     final continueButton = tester.widget<FilledButton>(
       find.widgetWithText(FilledButton, 'Continue'),
     );
@@ -81,6 +137,16 @@ void main() {
     await tapText(tester, 'Continue');
     expect(api.bootstrapCalls, 1);
     expect(api.trustedFingerprint, UntrustedCertificateApi.fingerprint);
+    await finishSurfaceSize(tester);
+  });
+
+  testWidgets('setup reports a certificate probe failure', (tester) async {
+    await pumpPrune(tester, api: const ThrowingProbeApi());
+    await tapText(tester, 'Continue');
+    expect(
+      find.text('Could not connect. Check the address and credentials.'),
+      findsOneWidget,
+    );
     await finishSurfaceSize(tester);
   });
 
@@ -135,6 +201,24 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(entry.value), findsOneWidget);
     }
+    await finishSurfaceSize(tester);
+  });
+
+  testWidgets('missing UPS and temperature data render honest empty states', (
+    tester,
+  ) async {
+    final controller = await pumpPrune(
+      tester,
+      api: const MissingHealthDataApi(),
+    );
+    controller.selectNav(9);
+    await tester.pumpAndSettle();
+    expect(find.text('No UPS configured'), findsWidgets);
+    expect(
+      find.text('Connect a UPS in TrueNAS to monitor power events.'),
+      findsOneWidget,
+    );
+    expect(find.text('Unknown'), findsOneWidget);
     await finishSurfaceSize(tester);
   });
 

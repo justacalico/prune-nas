@@ -182,24 +182,30 @@
   "save": "Sábháil",
   "username": "Ainm úsáideora",
   "password": "Pasfhocal",
-  "refresh": "Athnuaigh"
-,
+  "refresh": "Athnuaigh",
   "signInTitle": "Logáil isteach chuig Prune",
   "signInIntro": "Úsáid do chuntas áitiúil Prune.",
   "signIn": "Logáil isteach",
-  "signInFailed": "Ainm úsáideora, pasfhocal nó cód mícheart."
-,
-  "signOut": "Logáil amach"
-,
+  "signInFailed": "Ainm úsáideora, pasfhocal nó cód mícheart.",
+  "signOut": "Logáil amach",
   "currentPassword": "Pasfhocal reatha",
   "newPassword": "Pasfhocal nua",
   "mfaSetup": "Socraigh síniú isteach défhachtair",
   "mfaSecret": "Cuir an rún seo le d’aip fíordheimhnitheoir agus cuir isteach an cód reatha.",
   "authenticationCode": "Cód fíordheimhnithe",
   "enable": "Cumasaigh",
-  "disableMfa": "Díchumasaigh MFA"
-,
+  "disableMfa": "Díchumasaigh MFA",
   "emailRecipient": "Faighteoir ríomhphoist",
   "webhookUrl": "URL webhook",
-  "test": "Tástáil"
+  "test": "Tástáil",
+  "confirmDestructiveTitle": "Deimhnigh gníomh millteach",
+  "confirmPoolBody": "Glanfaidh cruthú linne na dioscaí roghnaithe. Lean ar aghaidh?",
+  "confirmRollbackBody": "Scriosfaidh aisfilleadh athruithe a rinneadh tar éis an phictiúr seo. Lean ar aghaidh?",
+  "confirmSnapshotDeleteBody": "Scrios an pictiúr seo? Ní féidir é seo a chur ar ceal.",
+  "continueAction": "Lean ar aghaidh",
+  "confirmDuplicateSerialsBody": "Tá serruimhreacha dúblacha nó in easnamh ar na dioscaí roghnaithe. Lean ar aghaidh ach amháin má tá tú cinnte gurb iad na dioscaí cearta iad.",
+  "confirmVmDeleteBody": "Scriosfaidh scriosadh an VM seo gach diosca measartha ceangailte leis go buan.",
+  "upsConfigured": "UPS cumraithe",
+  "upsNotConfigured": "Gan UPS cumraithe",
+  "noUpsConfigured": "Ceangail UPS in TrueNAS chun imeachtaí cumhachta a mhonatóiriú."
 }

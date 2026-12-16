@@ -252,7 +252,7 @@ Future<PruneController> pumpPrune(
 }) async {
   SharedPreferences.setMockInitialValues({
     'advanced': advanced,
-    if (locale != null) 'language': locale.languageCode,
+    if (locale != null) 'language': locale.toLanguageTag(),
     ...preferences,
   });
   await tester.binding.setSurfaceSize(size);

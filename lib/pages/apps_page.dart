@@ -23,7 +23,8 @@ class AppsPage extends StatelessWidget {
       ],
     );
     if (values != null && context.mounted) {
-      await context.read<PruneController>().runAction(
+      await context.read<PruneController>().runOperation(
+        context,
         'apps',
         'install',
         values,
@@ -143,13 +144,15 @@ class AppCard extends StatelessWidget {
             spacing: 8,
             runSpacing: 8,
             children: [
+              if (app.webUrl.isNotEmpty)
+                OutlinedButton.icon(
+                  onPressed: () => launchUrl(Uri.parse(app.webUrl)),
+                  icon: const Icon(Icons.open_in_new, size: 17),
+                  label: Text(l10n.openWebUi),
+                ),
               OutlinedButton.icon(
-                onPressed: () => launchUrl(Uri.parse(app.webUrl)),
-                icon: const Icon(Icons.open_in_new, size: 17),
-                label: Text(l10n.openWebUi),
-              ),
-              OutlinedButton.icon(
-                onPressed: () => state.runAction(
+                onPressed: () => state.runOperation(
+                  context,
                   'app:${app.id}',
                   app.status == 'running' ? 'stop' : 'start',
                 ),
@@ -161,15 +164,11 @@ class AppCard extends StatelessWidget {
               ),
               if (app.updateAvailable)
                 OutlinedButton.icon(
-                  onPressed: () => state.runAction('app:${app.id}', 'update'),
+                  onPressed: () =>
+                      state.runOperation(context, 'app:${app.id}', 'update'),
                   icon: const Icon(Icons.system_update_alt, size: 17),
                   label: Text(l10n.updateApp),
                 ),
-              OutlinedButton.icon(
-                onPressed: () => state.runAction('app:${app.id}', 'logs'),
-                icon: const Icon(Icons.article_outlined, size: 17),
-                label: Text(l10n.logs),
-              ),
             ],
           ),
         ],

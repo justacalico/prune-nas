@@ -27,6 +27,31 @@ Future<Map<String, String>?> showOperationDialog({
   );
 }
 
+Future<bool> showDestructiveConfirmDialog({
+  required BuildContext context,
+  required String body,
+}) async {
+  final l10n = AppLocalizations.of(context)!;
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: Text(l10n.confirmDestructiveTitle),
+      content: Text(body),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialogContext, false),
+          child: Text(l10n.cancel),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(dialogContext, true),
+          child: Text(l10n.continueAction),
+        ),
+      ],
+    ),
+  );
+  return confirmed == true;
+}
+
 class OperationDialog extends StatefulWidget {
   final String title;
   final List<OperationField> fields;

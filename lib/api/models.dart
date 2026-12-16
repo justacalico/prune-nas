@@ -88,14 +88,7 @@ class ServerStatus {
     final groups = <String>[];
     for (var index = 0; index < certificateFingerprint.length; index += 8) {
       final end = index + 8;
-      groups.add(
-        certificateFingerprint.substring(
-          index,
-          end > certificateFingerprint.length
-              ? certificateFingerprint.length
-              : end,
-        ),
-      );
+      groups.add(certificateFingerprint.substring(index, end));
     }
     return groups.join(' ');
   }
@@ -164,7 +157,7 @@ class DiskInfo {
   final String pool;
   final String status;
   final int size;
-  final int temperature;
+  final int? temperature;
   final String smartStatus;
 
   const DiskInfo({

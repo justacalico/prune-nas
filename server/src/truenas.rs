@@ -68,7 +68,13 @@ impl TrueNasClient {
         authenticate_api_key(&mut socket, &self.username, &self.api_key).await?;
         let mut results = Vec::new();
         for (index, method) in methods.iter().enumerate() {
-            results.push(rpc_call(&mut socket, index as i64 + 2, method, json!([])).await?);
+            match rpc_call(&mut socket, index as i64 + 2, method, json!([])).await {
+                Ok(result) => results.push(result),
+                Err(_) => {
+                    tracing::warn!(method, "dashboard query failed");
+                    results.push(Value::Null);
+                }
+            }
         }
         Ok(results)
     }
@@ -81,6 +87,20 @@ impl TrueNasClient {
         .await?;
         authenticate_api_key(&mut socket, &self.username, &self.api_key).await?;
         rpc_call(&mut socket, 2, method, params).await
+    }
+
+    pub async fn call_job(&self, method: &str, params: Value) -> Result<Value, TrueNasError> {
+        let mut socket = connect(
+            &self.endpoint,
+            pinned_fingerprint(&self.certificate_fingerprint),
+        )
+        .await?;
+        authenticate_api_key(&mut socket, &self.username, &self.api_key).await?;
+        let result = rpc_call(&mut socket, 2, method, params).await?;
+        if let Some(job_id) = result.as_i64() {
+            return wait_for_job_on_socket(&mut socket, job_id).await;
+        }
+        Ok(result)
     }
 
     pub async fn upload_file(
@@ -180,34 +200,7 @@ impl TrueNasClient {
         )
         .await?;
         authenticate_api_key(&mut socket, &self.username, &self.api_key).await?;
-        for request_id in 2..242 {
-            let jobs = rpc_call(
-                &mut socket,
-                request_id,
-                "core.get_jobs",
-                json!([[["id", "=", job_id]]]),
-            )
-            .await?;
-            if let Some(job) = jobs.as_array().and_then(|jobs| jobs.first()) {
-                let state = job.get("state").and_then(Value::as_str).unwrap_or_default();
-                match state {
-                    "SUCCESS" => return Ok(job.get("result").cloned().unwrap_or(Value::Null)),
-                    "FAILED" | "ABORTED" => {
-                        let error = job
-                            .get("error")
-                            .and_then(Value::as_str)
-                            .or_else(|| job.get("exception").and_then(Value::as_str))
-                            .unwrap_or("TrueNAS job failed");
-                        return Err(TrueNasError::Api(error.to_string()));
-                    }
-                    _ => {}
-                }
-            }
-            tokio::time::sleep(Duration::from_millis(500)).await;
-        }
-        Err(TrueNasError::Connection(
-            "timed out waiting for TrueNAS job".into(),
-        ))
+        wait_for_job_on_socket(&mut socket, job_id).await
     }
 
     pub async fn download_content(
@@ -490,6 +483,16 @@ async fn authenticate_password(
     .await
 }
 
+fn rpc_error_text(error: &Value) -> String {
+    error
+        .get("data")
+        .and_then(|data| data.get("reason"))
+        .and_then(Value::as_str)
+        .or_else(|| error.get("message").and_then(Value::as_str))
+        .unwrap_or("TrueNAS API error")
+        .to_string()
+}
+
 fn response_type(response: &Value) -> &str {
     response
         .get("response_type")
@@ -530,7 +533,7 @@ async fn rpc_call(
                     continue;
                 }
                 if let Some(error) = value.get("error") {
-                    return Err(TrueNasError::Api(error.to_string()));
+                    return Err(TrueNasError::Api(rpc_error_text(error)));
                 }
                 return Ok(value.get("result").cloned().unwrap_or(Value::Null));
             }
@@ -622,6 +625,40 @@ fn normalized_endpoint(server_address: &str) -> String {
     endpoint
 }
 
+async fn wait_for_job_on_socket(socket: &mut Socket, job_id: i64) -> Result<Value, TrueNasError> {
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(30 * 60);
+    let mut request_id = 3;
+    while tokio::time::Instant::now() < deadline {
+        let jobs = rpc_call(
+            socket,
+            request_id,
+            "core.get_jobs",
+            json!([[["id", "=", job_id]]]),
+        )
+        .await?;
+        request_id += 1;
+        if let Some(job) = jobs.as_array().and_then(|jobs| jobs.first()) {
+            let state = job.get("state").and_then(Value::as_str).unwrap_or_default();
+            match state {
+                "SUCCESS" => return Ok(job.get("result").cloned().unwrap_or(Value::Null)),
+                "FAILED" | "ABORTED" => {
+                    let error = job
+                        .get("error")
+                        .and_then(Value::as_str)
+                        .or_else(|| job.get("exception").and_then(Value::as_str))
+                        .unwrap_or("TrueNAS job failed");
+                    return Err(TrueNasError::Api(error.to_string()));
+                }
+                _ => {}
+            }
+        }
+        tokio::time::sleep(Duration::from_millis(500)).await;
+    }
+    Err(TrueNasError::Connection(
+        "timed out waiting for TrueNAS job".into(),
+    ))
+}
+
 async fn send_message(
     socket: &mut Socket,
     id: i64,
@@ -692,6 +729,36 @@ mod tests {
         let client = TrueNasClient::new(&endpoint, "prune", "key", "").unwrap();
         let result = client.call("system.info", json!([])).await.unwrap();
         assert_eq!(result["hostname"], "nas");
+    }
+
+    #[tokio::test]
+    async fn dashboard_queries_keep_partial_results_after_one_failure() {
+        let endpoint = mock_server(|mut socket| {
+            Box::pin(async move {
+                read_request(&mut socket).await;
+                respond(&mut socket, 1, json!({"response_type":"SUCCESS"})).await;
+                read_request(&mut socket).await;
+                respond(&mut socket, 2, json!({"hostname":"nas"})).await;
+                read_request(&mut socket).await;
+                socket
+                    .send(Message::Text(
+                        json!({"jsonrpc":"2.0","id":3,"error":{"message":"failed"}}).to_string(),
+                    ))
+                    .await
+                    .unwrap();
+                read_request(&mut socket).await;
+                respond(&mut socket, 4, json!([{"name":"tank"}])).await;
+            })
+        })
+        .await;
+        let client = TrueNasClient::new(&endpoint, "prune", "key", "").unwrap();
+        let results = client
+            .call_many(&["system.info", "bad.method", "pool.query"])
+            .await
+            .unwrap();
+        assert_eq!(results[0]["hostname"], "nas");
+        assert!(results[1].is_null());
+        assert_eq!(results[2][0]["name"], "tank");
     }
 
     #[tokio::test]
@@ -805,6 +872,33 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn call_job_waits_on_the_same_connection() {
+        let endpoint = mock_server(|mut socket| {
+            Box::pin(async move {
+                read_request(&mut socket).await;
+                respond(&mut socket, 1, json!({"response_type":"SUCCESS"})).await;
+                let request = read_request(&mut socket).await;
+                assert_eq!(request["method"], "docker.update");
+                respond(&mut socket, 2, json!(8)).await;
+                let first = read_request(&mut socket).await;
+                assert_eq!(first["method"], "core.get_jobs");
+                respond(&mut socket, 3, json!([{"id":8,"state":"RUNNING"}])).await;
+                read_request(&mut socket).await;
+                respond(
+                    &mut socket,
+                    4,
+                    json!([{"id":8,"state":"SUCCESS","result":{"pool":"tank"}}]),
+                )
+                .await;
+            })
+        })
+        .await;
+        let client = TrueNasClient::new(&endpoint, "prune", "key", "").unwrap();
+        let result = client.call_job("docker.update", json!([])).await.unwrap();
+        assert_eq!(result["pool"], "tank");
+    }
+
+    #[tokio::test]
     async fn wait_for_job_polls_until_success() {
         let endpoint = mock_server(|mut socket| {
             Box::pin(async move {
@@ -814,14 +908,14 @@ mod tests {
                 assert_eq!(first["method"], "core.get_jobs");
                 respond(
                     &mut socket,
-                    2,
+                    3,
                     json!([{"id": 8, "state": "RUNNING", "progress": {"percent": 40}}]),
                 )
                 .await;
                 read_request(&mut socket).await;
                 respond(
                     &mut socket,
-                    3,
+                    4,
                     json!([{"id": 8, "state": "SUCCESS", "result": true}]),
                 )
                 .await;
@@ -866,6 +960,39 @@ mod tests {
         let client = TrueNasClient::new(&endpoint, "prune", "key", "").unwrap();
         let metrics = client.realtime().await.unwrap();
         assert_eq!(metrics["cpu"]["cpu"]["usage"], 12.5);
+    }
+
+    #[tokio::test]
+    async fn api_errors_use_reason_without_traceback_or_parameters() {
+        let endpoint = mock_server(|mut socket| {
+            Box::pin(async move {
+                read_request(&mut socket).await;
+                respond(&mut socket, 1, json!({"response_type":"SUCCESS"})).await;
+                read_request(&mut socket).await;
+                socket
+                    .send(Message::Text(
+                        json!({
+                            "jsonrpc":"2.0",
+                            "id":2,
+                            "error":{
+                                "message":"Invalid params",
+                                "data":{
+                                    "reason":"username already exists",
+                                    "trace":{"locals":{"params":"password-secret"}}
+                                }
+                            }
+                        })
+                        .to_string(),
+                    ))
+                    .await
+                    .unwrap();
+            })
+        })
+        .await;
+        let client = TrueNasClient::new(&endpoint, "prune", "key", "").unwrap();
+        let error = client.call("user.create", json!([])).await.unwrap_err();
+        assert_eq!(error.to_string(), "api error: username already exists");
+        assert!(!error.to_string().contains("password-secret"));
     }
 
     #[tokio::test]

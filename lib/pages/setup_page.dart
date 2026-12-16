@@ -86,14 +86,7 @@ class SetupPageState extends State<SetupPage> {
     final groups = <String>[];
     for (var index = 0; index < certificateFingerprint.length; index += 8) {
       final end = index + 8;
-      groups.add(
-        certificateFingerprint.substring(
-          index,
-          end > certificateFingerprint.length
-              ? certificateFingerprint.length
-              : end,
-        ),
-      );
+      groups.add(certificateFingerprint.substring(index, end));
     }
     return groups.join(' ');
   }

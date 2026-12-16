@@ -234,13 +234,16 @@ class DemoPruneApi implements PruneApi {
     memoryPercent: 50,
     memoryText: '8.0 GiB of 16.0 GiB',
     networkText: '1.0 MiB/s in · 512 KiB/s out',
-    upsStatus: 'Online',
+    upsStatus: 'configured',
     upsDetail: '98% · 41 minutes remaining',
     advisories: ['nvme0n1 has SMART warnings', 'fast is degraded'],
     uptimeSeconds: 3660,
   );
 
-  static DashboardData dashboard({bool setupComplete = true}) => DashboardData(
+  static DashboardData dashboard({
+    bool setupComplete = true,
+    String certificateFingerprint = '',
+  }) => DashboardData(
     status: ServerStatus(
       configured: setupComplete,
       connected: true,
@@ -248,6 +251,7 @@ class DemoPruneApi implements PruneApi {
       trueNasVersion: status.trueNasVersion,
       pruneVersion: status.pruneVersion,
       serverAddress: status.serverAddress,
+      certificateFingerprint: certificateFingerprint,
     ),
     cpu: const Metric(
       label: 'CPU',

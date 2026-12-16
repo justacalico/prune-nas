@@ -618,6 +618,42 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get test => 'Test';
+
+  @override
+  String get confirmDestructiveTitle => 'Confirm destructive action';
+
+  @override
+  String get confirmPoolBody =>
+      'Creating a pool erases the selected disks. Continue?';
+
+  @override
+  String get confirmRollbackBody =>
+      'Rolling back destroys changes made after this snapshot. Continue?';
+
+  @override
+  String get confirmSnapshotDeleteBody =>
+      'Delete this snapshot? This cannot be undone.';
+
+  @override
+  String get continueAction => 'Continue';
+
+  @override
+  String get confirmDuplicateSerialsBody =>
+      'The selected disks have duplicate or missing serial numbers. Only continue if you are certain they are the correct disks.';
+
+  @override
+  String get confirmVmDeleteBody =>
+      'Deleting this VM permanently deletes every virtual disk attached to it.';
+
+  @override
+  String get upsConfigured => 'UPS configured';
+
+  @override
+  String get upsNotConfigured => 'No UPS configured';
+
+  @override
+  String get noUpsConfigured =>
+      'Connect a UPS in TrueNAS to monitor power events.';
 }
 
 /// The translations for English, as used in the United Kingdom (`en_GB`).
@@ -1233,4 +1269,40 @@ class AppLocalizationsEnGb extends AppLocalizationsEn {
 
   @override
   String get test => 'Test';
+
+  @override
+  String get confirmDestructiveTitle => 'Confirm destructive action';
+
+  @override
+  String get confirmPoolBody =>
+      'Creating a pool erases the selected disks. Continue?';
+
+  @override
+  String get confirmRollbackBody =>
+      'Rolling back destroys changes made after this snapshot. Continue?';
+
+  @override
+  String get confirmSnapshotDeleteBody =>
+      'Delete this snapshot? This cannot be undone.';
+
+  @override
+  String get continueAction => 'Continue';
+
+  @override
+  String get confirmDuplicateSerialsBody =>
+      'The selected disks have duplicate or missing serial numbers. Only continue if you are certain they are the correct disks.';
+
+  @override
+  String get confirmVmDeleteBody =>
+      'Deleting this VM permanently deletes every virtual disk attached to it.';
+
+  @override
+  String get upsConfigured => 'UPS configured';
+
+  @override
+  String get upsNotConfigured => 'No UPS configured';
+
+  @override
+  String get noUpsConfigured =>
+      'Connect a UPS in TrueNAS to monitor power events.';
 }

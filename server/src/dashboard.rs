@@ -39,7 +39,7 @@ pub async fn dashboard(state: &AppState) -> Value {
         }),
     );
     out.insert("health".into(), json!({
-        "cpu_model":"","cpu_cores":0,"cpu_percent":0,"memory_percent":0,"memory_text":"","network_text":"","ups_status":"Unknown","ups_detail":"","advisories":[]
+        "cpu_model":"","cpu_cores":0,"cpu_percent":0,"memory_percent":0,"memory_text":"","network_text":"","ups_status":"not_configured","ups_detail":"","advisories":[]
     }));
     if !configured {
         return Value::Object(out);
@@ -66,6 +66,7 @@ pub async fn dashboard(state: &AppState) -> Value {
         "ups.config",
         "disk.temperatures",
         "core.get_jobs",
+        "pool.dataset.query",
     ];
     let (responses, realtime) = tokio::join!(client.call_many(&methods), client.realtime());
     let responses = match responses {
@@ -121,7 +122,10 @@ pub async fn dashboard(state: &AppState) -> Value {
                 "pool": text(&disk, &["pool"]),
                 "status": if status.is_empty() { "unknown" } else { &status },
                 "size": integer(&disk, &["size"]),
-                "temperature": temperatures.get(&name).and_then(Value::as_i64).unwrap_or(0),
+                "temperature": temperatures
+                    .get(&name)
+                    .and_then(Value::as_f64)
+                    .map(|temperature| temperature as i64),
                 "smart_status": "unknown",
             })
         })
@@ -143,18 +147,20 @@ pub async fn dashboard(state: &AppState) -> Value {
     let apps = array(responses.get(4).unwrap_or(&Value::Null))
         .into_iter()
         .map(|app| {
+            let metadata = app.get("metadata").cloned().unwrap_or(Value::Null);
             json!({
                 "id": text(&app, &["id", "name"]),
                 "name": text(&app, &["name", "id"]),
-                "category": text(&app, &["category"]),
-                "version": text(&app, &["version", "human_version"]),
+                "category": first_text(&metadata, "categories"),
+                "version": text(&app, &["human_version", "version"]),
                 "status": text(&app, &["state", "status"]).to_lowercase(),
                 "update_available": boolean(&app, &["update_available", "upgrade_available"]),
-                "web_url": text(&app, &["web_url", "portal"]),
-                "description": text(&app, &["description"]),
+                "web_url": app_portal(&app, &settings.server_address),
+                "description": text(&metadata, &["description"]),
             })
         })
         .collect::<Vec<_>>();
+    let datasets = array(responses.get(12).unwrap_or(&Value::Null));
     let vms = array(responses.get(5).unwrap_or(&Value::Null))
         .into_iter()
         .map(|vm| {
@@ -164,7 +170,7 @@ pub async fn dashboard(state: &AppState) -> Value {
                 "status": text_path(&vm, &["status", "state"]).to_lowercase(),
                 "cpus": integer(&vm, &["vcpus", "cpus"]),
                 "memory_mb": integer(&vm, &["memory"]),
-                "disk_gb": 0,
+                "disk_gb": vm_disk_gb(&vm, &datasets),
                 "autostart": boolean(&vm, &["autostart"]),
                 "os": text(&vm, &["os_type", "os"]),
             })
@@ -199,8 +205,8 @@ pub async fn dashboard(state: &AppState) -> Value {
                 "target": text(&job, &["target_dataset"]),
                 "direction": text(&job, &["direction"]).to_lowercase(),
                 "transport": text(&job, &["transport"]).to_lowercase(),
-                "last_run": text(&job, &["last_run"]),
-                "next_run": text(&job, &["next_run"]),
+                "last_run": timestamp_text(job.get("state").and_then(|state| state.get("datetime")).unwrap_or(&Value::Null)),
+                "next_run": "",
                 "status": text_path(&job, &["state", "state"]).to_lowercase(),
             })
         })
@@ -210,12 +216,9 @@ pub async fn dashboard(state: &AppState) -> Value {
         .take(50)
         .map(job_activity)
         .collect::<Vec<_>>();
-    activity.extend(
-        array(responses.get(8).unwrap_or(&Value::Null))
-            .into_iter()
-            .take(50)
-            .map(alert_activity),
-    );
+    let alerts = array(responses.get(8).unwrap_or(&Value::Null));
+    let advisories = alert_advisories(&alerts);
+    activity.extend(alerts.into_iter().take(50).map(alert_activity));
     let cores = integer(&system, &["cores"]);
     let cpu_percent = number_path(&realtime, &["cpu", "cpu", "usage"]);
     let memory_total = integer_path(&realtime, &["memory", "physical_memory_total"])
@@ -256,6 +259,9 @@ pub async fn dashboard(state: &AppState) -> Value {
         "cpu": {"label":"CPU","value":cpu_percent,"maximum":100,"display_value":format!("{cpu_percent:.0}%"),"detail":format!("{} cores", cores)},
         "memory": {"label":"Memory","value":memory_used,"maximum":memory_total,"display_value":format!("{} / {}", format_bytes(memory_used), format_bytes(memory_total)),"detail":""}
     }));
+    let ups = responses.get(9).unwrap_or(&Value::Null);
+    let ups_configured = (!text(ups, &["driver"]).is_empty() && !text(ups, &["port"]).is_empty())
+        || (text(ups, &["mode"]) == "SLAVE" && !text(ups, &["remotehost"]).is_empty());
     out.insert(
         "health".into(),
         json!({
@@ -264,12 +270,19 @@ pub async fn dashboard(state: &AppState) -> Value {
             "cpu_percent": cpu_percent,
             "memory_percent": memory_percent,
             "memory_text": format!("{} / {}", format_bytes(memory_used), format_bytes(memory_total)),
-            "network_text": format!("{} network throughput", format_bytes(network_rate as i64)),
+            "network_text": format!("{}/s network throughput", format_bytes(network_rate as i64)),
             "uptime_seconds": uptime,
-            "ups_status": "Configured",
-            "ups_detail": responses.get(9).unwrap_or(&Value::Null).to_string(),
-            "advisories": [],
-            "uptime_seconds": uptime,
+            "ups_status": if ups_configured { "configured" } else { "not_configured" },
+            "ups_detail": if ups_configured {
+                [text(ups, &["mode"]), text(ups, &["complete_identifier"])]
+                    .into_iter()
+                    .filter(|part| !part.is_empty())
+                    .collect::<Vec<_>>()
+                    .join(" · ")
+            } else {
+                String::new()
+            },
+            "advisories": advisories,
         }),
     );
     Value::Object(out)
@@ -286,6 +299,84 @@ fn text_path(value: &Value, path: &[&str]) -> String {
     current.as_str().unwrap_or_default().to_string()
 }
 
+fn alert_advisories(alerts: &[Value]) -> Vec<String> {
+    alerts
+        .iter()
+        .filter(|alert| !boolean(alert, &["dismissed"]))
+        .filter_map(|alert| {
+            let detail = text(alert, &["formatted", "message"]);
+            let title = text(alert, &["klass", "title"]);
+            let advisory = if detail.is_empty() { title } else { detail };
+            if advisory.is_empty() {
+                None
+            } else {
+                Some(advisory)
+            }
+        })
+        .take(10)
+        .collect()
+}
+
+fn first_text(value: &Value, key: &str) -> String {
+    value
+        .get(key)
+        .and_then(Value::as_array)
+        .and_then(|values| values.first())
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .to_string()
+}
+
+fn app_portal(app: &Value, server_address: &str) -> String {
+    let Some(portals) = app.get("portals").and_then(Value::as_object) else {
+        return String::new();
+    };
+    let portal_value = portals.get("Web UI").or_else(|| portals.values().next());
+    let Some(portal) = portal_value.and_then(|value| {
+        value
+            .as_str()
+            .map(str::to_string)
+            .or_else(|| value.get("url").and_then(Value::as_str).map(str::to_string))
+    }) else {
+        return String::new();
+    };
+    let host = server_address
+        .trim_end_matches('/')
+        .split("://")
+        .last()
+        .unwrap_or_default()
+        .split('/')
+        .next()
+        .unwrap_or_default()
+        .split(':')
+        .next()
+        .unwrap_or_default();
+    if host.is_empty() {
+        portal
+    } else {
+        portal.replace("0.0.0.0", host).replace("[::]", host)
+    }
+}
+
+fn vm_disk_gb(vm: &Value, datasets: &[Value]) -> i64 {
+    let bytes = array(vm.get("devices").unwrap_or(&Value::Null))
+        .iter()
+        .filter(|device| {
+            text(device, &["dtype"]) == "DISK"
+                || text_path(device, &["attributes", "dtype"]) == "DISK"
+        })
+        .filter_map(|device| {
+            let path = text_path(device, &["attributes", "path"]);
+            let dataset = path.strip_prefix("/dev/zvol/").unwrap_or(&path);
+            datasets
+                .iter()
+                .find(|dataset_value| text(dataset_value, &["id"]) == dataset)
+                .map(|dataset_value| integer_path(dataset_value, &["volsize", "parsed"]))
+        })
+        .sum::<i64>();
+    bytes / 1024_i64.pow(3)
+}
+
 fn pool_layout(pool: &Value) -> String {
     let Some(vdevs) = pool
         .get("topology")
@@ -297,7 +388,13 @@ fn pool_layout(pool: &Value) -> String {
     let types = vdevs
         .iter()
         .filter_map(|vdev| vdev.get("type").and_then(Value::as_str))
-        .map(str::to_lowercase)
+        .map(|kind| {
+            if kind == "DISK" {
+                "stripe".into()
+            } else {
+                kind.to_lowercase()
+            }
+        })
         .collect::<Vec<_>>();
     if types.is_empty() {
         String::new()
@@ -458,6 +555,8 @@ mod tests {
         assert_eq!(name, "baseline");
         let pool = json!({"topology":{"data":[{"type":"RAIDZ1"},{"type":"RAIDZ1"}]},"scan":{"state":null}});
         assert_eq!(pool_layout(&pool), "raidz1 x2");
+        let stripe = json!({"topology":{"data":[{"type":"DISK"}]}});
+        assert_eq!(pool_layout(&stripe), "stripe");
         assert_eq!(scan_text(&pool), "never");
         let vm = json!({"status":{"state":"STOPPED"}});
         assert_eq!(text_path(&vm, &["status", "state"]), "STOPPED");
@@ -465,6 +564,33 @@ mod tests {
             timestamp_text(&json!({"$date": 1797447468000_i64})),
             "2026-12-16 18:57 UTC"
         );
+    }
+
+    #[test]
+    fn active_alerts_become_health_advisories() {
+        let alerts = [
+            json!({"formatted":"disk warning","dismissed":false}),
+            json!({"klass":"PoolDegraded","dismissed":false}),
+            json!({"formatted":"old warning","dismissed":true}),
+        ];
+        assert_eq!(alert_advisories(&alerts), ["disk warning", "PoolDegraded"]);
+    }
+
+    #[test]
+    fn app_metadata_portals_and_vm_disks_are_mapped() {
+        let app = json!({
+            "metadata":{"categories":["sync"],"description":"File sync"},
+            "portals":{"Admin":"http://0.0.0.0:3000/","Web UI":"http://0.0.0.0:20910/"}
+        });
+        assert_eq!(first_text(&app["metadata"], "categories"), "sync");
+        assert_eq!(
+            app_portal(&app, "https://nas.example"),
+            "http://nas.example:20910/"
+        );
+        let vm =
+            json!({"devices":[{"attributes":{"dtype":"DISK","path":"/dev/zvol/tank/vm-disk0"}}]});
+        let datasets = [json!({"id":"tank/vm-disk0","volsize":{"parsed":2147483648_i64}})];
+        assert_eq!(vm_disk_gb(&vm, &datasets), 2);
     }
 
     #[test]

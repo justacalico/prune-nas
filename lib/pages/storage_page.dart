@@ -22,11 +22,40 @@ class StoragePage extends StatelessWidget {
       ],
     );
     if (values != null && context.mounted) {
-      await context.read<PruneController>().runAction(
-        'storage',
-        'create-pool',
-        values,
+      final disks = values['disks'] ?? '';
+      final selectedNames = disks
+          .split(RegExp(r'[,\s]+'))
+          .where((disk) => disk.isNotEmpty)
+          .map((disk) => disk.replaceFirst('/dev/', ''))
+          .toSet();
+      final serials = context
+          .read<PruneController>()
+          .dashboard
+          ?.disks
+          .where((disk) => selectedNames.contains(disk.name))
+          .map((disk) => disk.serial)
+          .toList();
+      final duplicateSerials =
+          serials != null &&
+          (serials.any((serial) => serial.isEmpty) ||
+              serials.length != serials.toSet().length);
+      var warning = l10n.confirmPoolBody;
+      if (duplicateSerials) {
+        warning = '$warning\n\n${l10n.confirmDuplicateSerialsBody}';
+        values['allow_duplicate_serials'] = 'true';
+      }
+      final confirmed = await showDestructiveConfirmDialog(
+        context: context,
+        body: warning,
       );
+      if (confirmed && context.mounted) {
+        await context.read<PruneController>().runOperation(
+          context,
+          'storage',
+          'create-pool',
+          values,
+        );
+      }
     }
   }
 
@@ -103,27 +132,16 @@ class StoragePage extends StatelessWidget {
                     spacing: 8,
                     children: [
                       OutlinedButton.icon(
-                        onPressed: () =>
-                            state.runAction('pool:${pool.name}', 'scrub'),
+                        onPressed: () => state.runOperation(
+                          context,
+                          'pool:${pool.name}',
+                          'scrub',
+                        ),
                         icon: const Icon(
                           Icons.cleaning_services_outlined,
                           size: 18,
                         ),
                         label: Text(l10n.scrubNow),
-                      ),
-                      OutlinedButton.icon(
-                        onPressed: () =>
-                            state.runAction('pool:${pool.name}', 'expand'),
-                        icon: const Icon(Icons.open_in_full, size: 18),
-                        label: Text(l10n.expandPool),
-                      ),
-                      OutlinedButton.icon(
-                        onPressed: () => state.runAction(
-                          'pool:${pool.name}',
-                          'replace-drive',
-                        ),
-                        icon: const Icon(Icons.swap_horiz, size: 18),
-                        label: Text(l10n.replaceDrive),
                       ),
                     ],
                   ),
@@ -147,7 +165,7 @@ class StoragePage extends StatelessWidget {
                     ),
                     title: Text('${disk.name} · ${formatBytes(disk.size)}'),
                     subtitle: Text(
-                      '${disk.serial} · ${disk.pool.isEmpty ? l10n.unused : disk.pool} · ${disk.temperature}°C',
+                      '${disk.serial} · ${disk.pool.isEmpty ? l10n.unused : disk.pool} · ${disk.temperature == null ? l10n.unknown : '${disk.temperature}°C'}',
                     ),
                     trailing: StatusPill(label: disk.smartStatus),
                   ),

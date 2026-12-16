@@ -19,13 +19,7 @@ class HealthPage extends StatelessWidget {
       title: l10n.navHealth,
       subtitle: l10n.healthSubtitle,
       onRefresh: state.refresh,
-      actions: [
-        FilledButton.icon(
-          onPressed: () => state.runAction('health', 'diagnostics'),
-          icon: const Icon(Icons.fact_check_outlined, size: 18),
-          label: Text(l10n.runDiagnostics),
-        ),
-      ],
+      actions: const [],
       children: [
         if (health == null || data == null)
           EmptyPanel(
@@ -52,6 +46,16 @@ class HealthPage extends StatelessWidget {
                   ],
                 ),
               );
+              final upsStatus = switch (health.upsStatus) {
+                'configured' => l10n.upsConfigured,
+                'not_configured' => l10n.upsNotConfigured,
+                _ => health.upsStatus,
+              };
+              final upsDetail =
+                  health.upsDetail.isEmpty &&
+                      health.upsStatus == 'not_configured'
+                  ? l10n.noUpsConfigured
+                  : health.upsDetail;
               final ups = Panel(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -62,16 +66,16 @@ class HealthPage extends StatelessWidget {
                       children: [
                         Expanded(
                           child: Text(
-                            health.upsStatus,
+                            upsStatus,
                             style: Theme.of(context).textTheme.titleMedium
                                 ?.copyWith(fontWeight: FontWeight.w700),
                           ),
                         ),
-                        StatusPill(label: health.upsStatus),
+                        StatusPill(label: upsStatus),
                       ],
                     ),
                     const SizedBox(height: 8),
-                    Text(health.upsDetail),
+                    Text(upsDetail),
                   ],
                 ),
               );
@@ -101,14 +105,19 @@ class HealthPage extends StatelessWidget {
                   ListTile(
                     leading: Icon(
                       Icons.thermostat,
-                      color: disk.temperature > 45
+                      color: disk.temperature == null
+                          ? Theme.of(context).colorScheme.onSurface
+                                .withValues(alpha: 0.45)
+                          : (disk.temperature ?? 0) > 45
                           ? PruneTheme.warning
                           : PruneTheme.success,
                     ),
                     title: Text(disk.name),
                     subtitle: Text('${disk.smartStatus} · ${disk.pool}'),
                     trailing: Text(
-                      '${disk.temperature}°C',
+                      disk.temperature == null
+                          ? l10n.unknown
+                          : '${disk.temperature}°C',
                       style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
                   ),

@@ -398,7 +398,10 @@ void main() {
         502,
       ),
       'POST /api/bootstrap': http.Response(jsonEncode({'message': 'bad'}), 502),
-      'POST /api/actions': http.Response(jsonEncode({'message': 'bad'}), 200),
+      'POST /api/actions': http.Response(
+        jsonEncode({'success': false, 'message': 'bad'}),
+        200,
+      ),
       'POST /api/auth/login': http.Response(jsonEncode({'error': 'bad'}), 401),
     });
     final api = HttpPruneApi(client, baseUri: Uri.parse('http://server'));
@@ -406,7 +409,9 @@ void main() {
     await expectLater(api.listFiles('/'), throwsStateError);
     await expectLater(api.probeCertificate('https://nas'), throwsStateError);
     expect((await api.bootstrap('u', 'p', 's')).ok, isFalse);
-    expect((await api.runAction('target', 'action', const {})).message, 'bad');
+    final action = await api.runAction('target', 'action', const {});
+    expect(action.ok, isFalse);
+    expect(action.message, 'bad');
     expect((await api.login('u', 'p')).ok, isFalse);
     expect((await api.login('u', 'p')).message, 'bad');
   });

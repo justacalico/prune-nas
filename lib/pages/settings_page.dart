@@ -128,7 +128,8 @@ class SettingsPage extends StatelessWidget {
                   ),
                   ChoiceChip(
                     selected: state.locale?.languageCode == 'en',
-                    onSelected: (_) => state.setLocale(const Locale('en')),
+                    onSelected: (_) =>
+                        state.setLocale(const Locale('en', 'GB')),
                     label: const Text('Traditional English'),
                   ),
                   ChoiceChip(
@@ -196,8 +197,11 @@ class SettingsPage extends StatelessWidget {
                     ),
                   ),
                   OutlinedButton.icon(
-                    onPressed: () =>
-                        state.runAction('system', 'check-os-update'),
+                    onPressed: () => state.runOperation(
+                      context,
+                      'system',
+                      'check-os-update',
+                    ),
                     icon: const Icon(Icons.system_update, size: 18),
                     label: Text(l10n.checkNow),
                   ),

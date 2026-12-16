@@ -22,7 +22,8 @@ class FoldersPage extends StatelessWidget {
       ],
     );
     if (values != null && context.mounted) {
-      await context.read<PruneController>().runAction(
+      await context.read<PruneController>().runOperation(
+        context,
         'folders',
         'create-folder',
         values,
@@ -41,7 +42,8 @@ class FoldersPage extends StatelessWidget {
       ],
     );
     if (values != null && context.mounted) {
-      await context.read<PruneController>().runAction(
+      await context.read<PruneController>().runOperation(
+        context,
         'folders',
         'create-user',
         values,
@@ -161,14 +163,7 @@ class FoldersPage extends StatelessWidget {
                     spacing: 8,
                     children: [
                       OutlinedButton.icon(
-                        onPressed: () =>
-                            state.runAction('share:${share.name}', 'edit'),
-                        icon: const Icon(Icons.edit_outlined, size: 18),
-                        label: Text(l10n.edit),
-                      ),
-                      OutlinedButton.icon(
-                        onPressed: () =>
-                            state.runAction('share:${share.name}', 'browse'),
+                        onPressed: () => state.browsePath(share.path),
                         icon: const Icon(Icons.folder_open_outlined, size: 18),
                         label: Text(l10n.browse),
                       ),

@@ -203,7 +203,7 @@ class HttpPruneApi implements PruneApi {
     );
     final body = jsonDecode(response.body) as Map<String, dynamic>;
     return OperationResult(
-      response.statusCode < 300,
+      response.statusCode < 300 && body['success'] == true,
       body['message'] as String? ?? '',
     );
   }
@@ -336,7 +336,7 @@ DiskInfo parseDisk(Map<String, dynamic> json) => DiskInfo(
   pool: json['pool'] as String? ?? '',
   status: json['status'] as String? ?? '',
   size: json['size'] as int? ?? 0,
-  temperature: json['temperature'] as int? ?? 0,
+  temperature: (json['temperature'] as num?)?.round(),
   smartStatus: json['smart_status'] as String? ?? '',
 );
 

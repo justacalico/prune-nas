@@ -83,8 +83,11 @@ class ActivityPage extends StatelessWidget {
                   if (!item.dismissed) ...[
                     const SizedBox(height: 10),
                     TextButton(
-                      onPressed: () =>
-                          state.runAction('activity:${item.id}', 'dismiss'),
+                      onPressed: () => state.runOperation(
+                        context,
+                        'activity:${item.id}',
+                        'dismiss',
+                      ),
                       child: Text(l10n.dismiss),
                     ),
                   ],

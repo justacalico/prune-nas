@@ -52,7 +52,12 @@ class PruneController extends ChangeNotifier {
   Future<void> initialize() async {
     final prefs = await SharedPreferences.getInstance();
     final language = prefs.getString('language') ?? '';
-    locale = language.isEmpty ? null : Locale(language);
+    if (language.isEmpty) {
+      locale = null;
+    } else {
+      final parts = language.split('-');
+      locale = Locale(parts.first, parts.length > 1 ? parts[1] : null);
+    }
     themeChoice = PruneThemeChoice.values[prefs.getInt('theme') ?? 0];
     advancedMode = prefs.getBool('advanced') ?? false;
     notifyListeners();
@@ -103,7 +108,7 @@ class PruneController extends ChangeNotifier {
     if (next == null) {
       await prefs.remove('language');
     } else {
-      await prefs.setString('language', next.languageCode);
+      await prefs.setString('language', next.toLanguageTag());
     }
     notifyListeners();
   }
@@ -253,6 +258,27 @@ class PruneController extends ChangeNotifier {
   ]) async {
     final result = await api.runAction(target, action, values);
     if (result.ok) await refresh();
+    return result;
+  }
+
+  Future<void> browsePath(String path) async {
+    currentPath = path;
+    navIndex = 3;
+    notifyListeners();
+    await refreshFiles();
+  }
+
+  Future<OperationResult> runOperation(
+    BuildContext context,
+    String target,
+    String action, [
+    Map<String, String> values = const {},
+  ]) async {
+    final result = await runAction(target, action, values);
+    if (context.mounted && result.message.isNotEmpty) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(result.message)));
+    }
     return result;
   }
 

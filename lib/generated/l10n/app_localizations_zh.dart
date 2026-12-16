@@ -605,4 +605,34 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get test => '测试';
+
+  @override
+  String get confirmDestructiveTitle => '确认破坏性操作';
+
+  @override
+  String get confirmPoolBody => '创建存储池会擦除所选磁盘。继续吗？';
+
+  @override
+  String get confirmRollbackBody => '回滚会销毁此快照之后的更改。继续吗？';
+
+  @override
+  String get confirmSnapshotDeleteBody => '删除此快照吗？此操作无法撤销。';
+
+  @override
+  String get continueAction => '继续';
+
+  @override
+  String get confirmDuplicateSerialsBody => '所选磁盘的序列号重复或缺失。只有确认这些磁盘正确无误时才继续。';
+
+  @override
+  String get confirmVmDeleteBody => '删除此虚拟机会永久删除连接到它的每个虚拟磁盘。';
+
+  @override
+  String get upsConfigured => '已配置 UPS';
+
+  @override
+  String get upsNotConfigured => '未配置 UPS';
+
+  @override
+  String get noUpsConfigured => '在 TrueNAS 中连接 UPS 后即可监控电源事件。';
 }

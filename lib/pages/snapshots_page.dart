@@ -18,11 +18,11 @@ class SnapshotsPage extends StatelessWidget {
       fields: [
         OperationField('dataset', l10n.dataset),
         OperationField('name', l10n.name),
-        OperationField('retention', l10n.retention),
       ],
     );
     if (values != null && context.mounted) {
-      await context.read<PruneController>().runAction(
+      await context.read<PruneController>().runOperation(
+        context,
         'snapshots',
         'create',
         values,
@@ -71,18 +71,38 @@ class SnapshotsPage extends StatelessWidget {
                         if (snapshot.recursive)
                           Chip(label: Text(l10n.recursive)),
                         IconButton(
-                          onPressed: () => state.runAction(
-                            'snapshot:${snapshot.id}',
-                            'rollback',
-                          ),
+                          onPressed: () async {
+                            final confirmed =
+                                await showDestructiveConfirmDialog(
+                                  context: context,
+                                  body: l10n.confirmRollbackBody,
+                                );
+                            if (confirmed && context.mounted) {
+                              await state.runOperation(
+                                context,
+                                'snapshot:${snapshot.id}',
+                                'rollback',
+                              );
+                            }
+                          },
                           icon: const Icon(Icons.restore, size: 19),
                           tooltip: l10n.rollback,
                         ),
                         IconButton(
-                          onPressed: () => state.runAction(
-                            'snapshot:${snapshot.id}',
-                            'delete',
-                          ),
+                          onPressed: () async {
+                            final confirmed =
+                                await showDestructiveConfirmDialog(
+                                  context: context,
+                                  body: l10n.confirmSnapshotDeleteBody,
+                                );
+                            if (confirmed && context.mounted) {
+                              await state.runOperation(
+                                context,
+                                'snapshot:${snapshot.id}',
+                                'delete',
+                              );
+                            }
+                          },
                           icon: const Icon(Icons.delete_outline, size: 19),
                           tooltip: l10n.delete,
                         ),

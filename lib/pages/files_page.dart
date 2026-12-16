@@ -26,7 +26,8 @@ class FilesPage extends StatelessWidget {
       ],
     );
     if (values != null && context.mounted) {
-      await context.read<PruneController>().runAction(
+      await context.read<PruneController>().runOperation(
+        context,
         'files',
         'download-url',
         values,
@@ -44,7 +45,7 @@ class FilesPage extends StatelessWidget {
     );
     final name = values?['name']?.trim() ?? '';
     if (name.isNotEmpty && context.mounted) {
-      await controller.runAction('files', 'mkdir', {
+      await controller.runOperation(context, 'files', 'mkdir', {
         'path': '${controller.currentPath}/$name',
       });
     }

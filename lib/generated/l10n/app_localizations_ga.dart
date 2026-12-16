@@ -619,4 +619,40 @@ class AppLocalizationsGa extends AppLocalizations {
 
   @override
   String get test => 'Tástáil';
+
+  @override
+  String get confirmDestructiveTitle => 'Deimhnigh gníomh millteach';
+
+  @override
+  String get confirmPoolBody =>
+      'Glanfaidh cruthú linne na dioscaí roghnaithe. Lean ar aghaidh?';
+
+  @override
+  String get confirmRollbackBody =>
+      'Scriosfaidh aisfilleadh athruithe a rinneadh tar éis an phictiúr seo. Lean ar aghaidh?';
+
+  @override
+  String get confirmSnapshotDeleteBody =>
+      'Scrios an pictiúr seo? Ní féidir é seo a chur ar ceal.';
+
+  @override
+  String get continueAction => 'Lean ar aghaidh';
+
+  @override
+  String get confirmDuplicateSerialsBody =>
+      'Tá serruimhreacha dúblacha nó in easnamh ar na dioscaí roghnaithe. Lean ar aghaidh ach amháin má tá tú cinnte gurb iad na dioscaí cearta iad.';
+
+  @override
+  String get confirmVmDeleteBody =>
+      'Scriosfaidh scriosadh an VM seo gach diosca measartha ceangailte leis go buan.';
+
+  @override
+  String get upsConfigured => 'UPS cumraithe';
+
+  @override
+  String get upsNotConfigured => 'Gan UPS cumraithe';
+
+  @override
+  String get noUpsConfigured =>
+      'Ceangail UPS in TrueNAS chun imeachtaí cumhachta a mhonatóiriú.';
 }

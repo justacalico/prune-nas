@@ -201,6 +201,20 @@ List<String> localizedValues(AppLocalizations l10n) => [
   l10n.enable,
   l10n.disableMfa,
   l10n.refresh,
+  l10n.certificateWarningTitle,
+  l10n.certificateWarningBody,
+  l10n.certificateFingerprint,
+  l10n.trustCertificate,
+  l10n.confirmDestructiveTitle,
+  l10n.confirmPoolBody,
+  l10n.confirmRollbackBody,
+  l10n.confirmSnapshotDeleteBody,
+  l10n.continueAction,
+  l10n.confirmDuplicateSerialsBody,
+  l10n.confirmVmDeleteBody,
+  l10n.upsConfigured,
+  l10n.upsNotConfigured,
+  l10n.noUpsConfigured,
 ];
 
 void main() {
