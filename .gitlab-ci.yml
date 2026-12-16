@@ -38,7 +38,7 @@ github-sync:
           echo "Tag $CI_COMMIT_TAG already mirrored"
         else
           SINCE=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-          git push -f github "$CI_COMMIT_TAG"
+          git push -f github "refs/tags/$CI_COMMIT_TAG:refs/tags/$CI_COMMIT_TAG"
         fi
         if echo "$CI_COMMIT_TAG" | grep -qE '^v[0-9]+\.[0-9]+\.[0-9]+'; then
           SHA=$(git rev-parse "$CI_COMMIT_TAG^{commit}")
@@ -56,7 +56,7 @@ github-sync:
         if [ "$REMOTE_MAIN" != "$SHA" ]; then
           SINCE=$(date -u +%Y-%m-%dT%H:%M:%SZ)
         fi
-        git push github HEAD:main
+        git push github HEAD:refs/heads/main
         RUN_ID=$(bash scripts/watch-github-run.sh find --sha "$SHA" --event push --branch main ${SINCE:+--since "$SINCE"} || true)
         if [ -z "$RUN_ID" ]; then
           echo "No GitHub run found for $SHA" >&2
