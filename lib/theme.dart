@@ -125,11 +125,17 @@ class Panel extends StatelessWidget {
   const Panel({super.key, required this.child, this.padding = const EdgeInsets.all(20)});
 
   @override
-  Widget build(BuildContext context) => Container(
-        decoration: PruneTheme.cardDecoration(context),
-        padding: padding,
-        child: child,
-      );
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Material(
+      color: theme.cardColor,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: theme.dividerColor),
+      ),
+      child: Padding(padding: padding, child: child),
+    );
+  }
 }
 
 Widget sectionLabel(BuildContext context, String text) => Text(

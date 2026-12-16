@@ -15,38 +15,58 @@ Future<Map<String, String>?> showOperationDialog({
   required BuildContext context,
   required String title,
   required List<OperationField> fields,
-}) async {
-  final controllers = {for (final field in fields) field.key: TextEditingController(text: field.initialValue)};
-  final result = await showDialog<Map<String, String>>(
+}) {
+  return showDialog<Map<String, String>>(
     context: context,
-    builder: (dialogContext) {
-      final l10n = AppLocalizations.of(dialogContext)!;
-      return AlertDialog(
-        title: Text(title),
-        content: SizedBox(
-          width: 420,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (final field in fields) ...[
-                TextField(controller: controllers[field.key], obscureText: field.obscure, decoration: InputDecoration(labelText: field.label)),
-                const SizedBox(height: 12),
-              ],
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(l10n.cancel)),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, {for (final field in fields) field.key: controllers[field.key]!.text}),
-            child: Text(l10n.save),
-          ),
-        ],
-      );
-    },
+    builder: (dialogContext) => OperationDialog(title: title, fields: fields),
   );
-  for (final controller in controllers.values) {
-    controller.dispose();
+}
+
+class OperationDialog extends StatefulWidget {
+  final String title;
+  final List<OperationField> fields;
+
+  const OperationDialog({super.key, required this.title, required this.fields});
+
+  @override
+  State<OperationDialog> createState() => OperationDialogState();
+}
+
+class OperationDialogState extends State<OperationDialog> {
+  late final controllers = {for (final field in widget.fields) field.key: TextEditingController(text: field.initialValue)};
+
+  @override
+  void dispose() {
+    for (final controller in controllers.values) {
+      controller.dispose();
+    }
+    super.dispose();
   }
-  return result;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return AlertDialog(
+      title: Text(widget.title),
+      content: SizedBox(
+        width: 420,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final field in widget.fields) ...[
+              TextField(controller: controllers[field.key], obscureText: field.obscure, decoration: InputDecoration(labelText: field.label)),
+              const SizedBox(height: 12),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.cancel)),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, {for (final field in widget.fields) field.key: controllers[field.key]!.text}),
+          child: Text(l10n.save),
+        ),
+      ],
+    );
+  }
 }

@@ -40,7 +40,7 @@ class AppsPage extends StatelessWidget {
             final columns = constraints.maxWidth > 980 ? 2 : 1;
             return GridView.count(
               crossAxisCount: columns,
-              childAspectRatio: columns == 2 ? 2.25 : 2.0,
+              childAspectRatio: columns == 2 ? 1.9 : 2.4,
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               mainAxisSpacing: 12,
