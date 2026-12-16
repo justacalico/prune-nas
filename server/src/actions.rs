@@ -3,7 +3,12 @@ use serde_json::{json, Value};
 use crate::state::AppState;
 use crate::truenas::TrueNasClient;
 
-pub async fn run_action(state: &AppState, target: &str, action: &str, values: Value) -> (bool, String) {
+pub async fn run_action(
+    state: &AppState,
+    target: &str,
+    action: &str,
+    values: Value,
+) -> (bool, String) {
     if target == "system" && action == "check-os-update" {
         return call(state, "update.check_available", json!([])).await;
     }
@@ -43,13 +48,29 @@ pub async fn run_action(state: &AppState, target: &str, action: &str, values: Va
             return call(state, "pool.snapshot.delete", json!([{"id": name}])).await;
         }
         if action == "rollback" {
-            return call(state, "pool.snapshot.rollback", json!([{"id": name, "force": true}])).await;
+            return call(
+                state,
+                "pool.snapshot.rollback",
+                json!([{"id": name, "force": true}]),
+            )
+            .await;
         }
     }
     if target == "snapshots" && action == "create" {
-        let dataset = values.get("dataset").and_then(Value::as_str).unwrap_or_default();
-        let name = values.get("name").and_then(Value::as_str).unwrap_or("manual");
-        return call(state, "pool.snapshot.create", json!([{"dataset": dataset, "name": name, "recursive": false}])).await;
+        let dataset = values
+            .get("dataset")
+            .and_then(Value::as_str)
+            .unwrap_or_default();
+        let name = values
+            .get("name")
+            .and_then(Value::as_str)
+            .unwrap_or("manual");
+        return call(
+            state,
+            "pool.snapshot.create",
+            json!([{"dataset": dataset, "name": name, "recursive": false}]),
+        )
+        .await;
     }
     if let Some(name) = target.strip_prefix("pool:") {
         if action == "scrub" {
@@ -62,15 +83,25 @@ pub async fn run_action(state: &AppState, target: &str, action: &str, values: Va
         }
     }
     if target == "apps" && action == "install" {
-        let app = values.get("app").and_then(Value::as_str).unwrap_or_default();
+        let app = values
+            .get("app")
+            .and_then(Value::as_str)
+            .unwrap_or_default();
         return call(state, "app.create", json!([{"app_name": app, "catalog_app": app, "train": "community", "version": "latest"}])).await;
     }
-    (false, "This action is not implemented by the backend yet".into())
+    (
+        false,
+        "This action is not implemented by the backend yet".into(),
+    )
 }
 
 async fn call(state: &AppState, method: &str, params: Value) -> (bool, String) {
     let settings = state.settings.read().await.clone();
-    let client = match TrueNasClient::new(&settings.server_address, &settings.api_key) {
+    let client = match TrueNasClient::new(
+        &settings.server_address,
+        &settings.owner_username,
+        &settings.api_key,
+    ) {
         Ok(client) => client,
         Err(error) => return (false, error.to_string()),
     };

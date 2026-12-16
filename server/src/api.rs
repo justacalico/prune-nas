@@ -25,6 +25,7 @@ pub struct BootstrapRequest {
     username: String,
     password: String,
     api_key: Option<String>,
+    otp_token: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -51,7 +52,10 @@ pub fn router(state: AppState) -> Router {
         .fallback(static_file)
         .with_state(state)
         .layer(CompressionLayer::new())
-        .layer(SetResponseHeaderLayer::overriding(header::X_CONTENT_TYPE_OPTIONS, HeaderValue::from_static("nosniff")))
+        .layer(SetResponseHeaderLayer::overriding(
+            header::X_CONTENT_TYPE_OPTIONS,
+            HeaderValue::from_static("nosniff"),
+        ))
         .layer(TraceLayer::new_for_http())
 }
 
@@ -67,9 +71,22 @@ async fn bootstrap(State(state): State<AppState>, Json(input): Json<BootstrapReq
     let api_key = if let Some(api_key) = input.api_key.filter(|value| !value.is_empty()) {
         api_key
     } else {
-        match TrueNasClient::create_api_key(&input.server_address, &input.username, &input.password).await {
+        match TrueNasClient::create_api_key(
+            &input.server_address,
+            &input.username,
+            &input.password,
+            input.otp_token.as_deref(),
+        )
+        .await
+        {
             Ok(api_key) => api_key,
-            Err(error) => return (StatusCode::BAD_GATEWAY, Json(json!({"ok": false, "error": error.to_string()}))).into_response(),
+            Err(error) => {
+                return (
+                    StatusCode::BAD_GATEWAY,
+                    Json(json!({"ok": false, "error": error.to_string()})),
+                )
+                    .into_response()
+            }
         }
     };
     let next = StoredSettings {
@@ -79,7 +96,11 @@ async fn bootstrap(State(state): State<AppState>, Json(input): Json<BootstrapReq
         ..state.settings.read().await.clone()
     };
     if let Err(error) = state.save_settings(next).await {
-        return (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({"ok": false, "error": error.to_string()}))).into_response();
+        return (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({"ok": false, "error": error.to_string()})),
+        )
+            .into_response();
     }
     Json(json!({"ok": true})).into_response()
 }
@@ -91,14 +112,34 @@ async fn action(State(state): State<AppState>, Json(input): Json<ActionRequest>)
 
 async fn files(State(state): State<AppState>, Query(query): Query<FileQuery>) -> Response {
     let settings = state.settings.read().await.clone();
-    let client = match TrueNasClient::new(&settings.server_address, &settings.api_key) {
+    let client = match TrueNasClient::new(
+        &settings.server_address,
+        &settings.owner_username,
+        &settings.api_key,
+    ) {
         Ok(client) => client,
-        Err(error) => return (StatusCode::BAD_REQUEST, Json(json!({"error": error.to_string()}))).into_response(),
+        Err(error) => {
+            return (
+                StatusCode::BAD_REQUEST,
+                Json(json!({"error": error.to_string()})),
+            )
+                .into_response()
+        }
     };
     let path = query.path.unwrap_or_else(|| "/mnt".into());
-    match client.call("filesystem.listdir", json!([path, [], {"limit": 1000, "order_by": ["name"]}])).await {
+    match client
+        .call(
+            "filesystem.listdir",
+            json!([path, [], {"limit": 1000, "order_by": ["name"]}]),
+        )
+        .await
+    {
         Ok(files) => Json(files).into_response(),
-        Err(error) => (StatusCode::BAD_GATEWAY, Json(json!({"error": error.to_string()}))).into_response(),
+        Err(error) => (
+            StatusCode::BAD_GATEWAY,
+            Json(json!({"error": error.to_string()})),
+        )
+            .into_response(),
     }
 }
 
@@ -108,8 +149,14 @@ async fn update_check() -> Json<Value> {
 
 async fn static_file(uri: axum::http::Uri) -> Response {
     let raw_path = uri.path().trim_start_matches('/');
-    let path = if raw_path.is_empty() { "index.html" } else { raw_path };
-    let file = FRONTEND.get_file(path).or_else(|| FRONTEND.get_file("index.html"));
+    let path = if raw_path.is_empty() {
+        "index.html"
+    } else {
+        raw_path
+    };
+    let file = FRONTEND
+        .get_file(path)
+        .or_else(|| FRONTEND.get_file("index.html"));
     let Some(file) = file else {
         return StatusCode::NOT_FOUND.into_response();
     };
