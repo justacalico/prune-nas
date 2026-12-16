@@ -550,7 +550,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get connectionFailed =>
-      'Could not connect. Check the address and credentials.';
+      'Could not connect. Check the address and credentials. You may need to use https:// in the server address.';
 
   @override
   String get validating => 'Checking connection';
@@ -1201,7 +1201,7 @@ class AppLocalizationsEnGb extends AppLocalizationsEn {
 
   @override
   String get connectionFailed =>
-      'Could not connect. Check the address and credentials.';
+      'Could not connect. Check the address and credentials. You may need to use https:// in the server address.';
 
   @override
   String get validating => 'Checking connection';

@@ -335,7 +335,7 @@ async fn client(state: &AppState) -> Result<TrueNasClient, TrueNasError> {
     let settings = state.settings.read().await.clone();
     TrueNasClient::new(
         &settings.server_address,
-        &settings.owner_username,
+        settings.truenas_username(),
         &settings.api_key,
         &settings.certificate_fingerprint,
     )

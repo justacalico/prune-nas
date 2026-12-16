@@ -551,7 +551,7 @@ class AppLocalizationsGa extends AppLocalizations {
 
   @override
   String get connectionFailed =>
-      'Níorbh fhéidir ceangal. Seiceáil an seoladh agus na dintiúir.';
+      'Níorbh fhéidir ceangal. Seiceáil an seoladh agus na dintiúir. B\'fhéidir go mbeadh https:// ag teastáil i seoladh an fhreastalaí.';
 
   @override
   String get validating => 'Ag seiceáil an cheangail';

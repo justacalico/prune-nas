@@ -11,6 +11,7 @@ use crate::config::Config;
 pub struct StoredSettings {
     pub server_address: String,
     pub api_key: String,
+    pub api_username: String,
     pub certificate_fingerprint: String,
     pub owner_username: String,
     pub owner_password_hash: String,
@@ -24,6 +25,14 @@ pub struct StoredSettings {
 impl StoredSettings {
     pub fn configured(&self) -> bool {
         !self.server_address.is_empty() && !self.api_key.is_empty()
+    }
+
+    pub fn truenas_username(&self) -> &str {
+        if self.api_username.is_empty() {
+            &self.owner_username
+        } else {
+            &self.api_username
+        }
     }
 }
 
@@ -69,5 +78,25 @@ impl AppState {
         }
         *self.settings.write().await = next;
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn truenas_username_falls_back_for_existing_settings() {
+        let legacy = StoredSettings {
+            owner_username: "owner".into(),
+            ..StoredSettings::default()
+        };
+        assert_eq!(legacy.truenas_username(), "owner");
+        let current = StoredSettings {
+            owner_username: "owner".into(),
+            api_username: "prune".into(),
+            ..StoredSettings::default()
+        };
+        assert_eq!(current.truenas_username(), "prune");
     }
 }

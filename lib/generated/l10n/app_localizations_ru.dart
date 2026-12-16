@@ -553,7 +553,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get connectionFailed =>
-      'Не удалось подключиться. Проверьте адрес и учётные данные.';
+      'Не удалось подключиться. Проверьте адрес и учётные данные. Возможно, в адресе сервера нужно использовать https://.';
 
   @override
   String get validating => 'Проверка подключения';

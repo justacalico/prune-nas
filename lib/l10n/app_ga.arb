@@ -175,7 +175,7 @@
   "adminUser": "Riarthóir",
   "adminPassword": "Pasfhocal riarthóra",
   "otpToken": "Pasfhocal aonuaire (má theastaíonn)",
-  "connectionFailed": "Níorbh fhéidir ceangal. Seiceáil an seoladh agus na dintiúir.",
+  "connectionFailed": "Níorbh fhéidir ceangal. Seiceáil an seoladh agus na dintiúir. B'fhéidir go mbeadh https:// ag teastáil i seoladh an fhreastalaí.",
   "validating": "Ag seiceáil an cheangail",
   "continueLabel": "Lean ar aghaidh",
   "cancel": "Cealaigh",

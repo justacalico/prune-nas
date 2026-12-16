@@ -175,7 +175,7 @@
   "adminUser": "Administrator user",
   "adminPassword": "Administrator password",
   "otpToken": "One-time passcode (if required)",
-  "connectionFailed": "Could not connect. Check the address and credentials.",
+  "connectionFailed": "Could not connect. Check the address and credentials. You may need to use https:// in the server address.",
   "validating": "Checking connection",
   "continueLabel": "Continue",
   "cancel": "Cancel",

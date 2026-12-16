@@ -538,7 +538,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get otpToken => '一次性密码（如需要）';
 
   @override
-  String get connectionFailed => '无法连接。请检查地址和凭据。';
+  String get connectionFailed => '无法连接。请检查地址和凭据。服务器地址可能需要使用 https://。';
 
   @override
   String get validating => '正在检查连接';
