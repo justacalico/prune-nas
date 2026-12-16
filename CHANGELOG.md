@@ -2,6 +2,18 @@
 All notable changes to this project will be documented in this file. See [conventional commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 - - -
+## [v0.2.0](https://gitlab.com/HttpAnimations/prune-nas/compare/1f63060bd0b79bb24b3bf43ef5225b07376cbbca..v0.2.0) - 2026-12-16
+#### Features
+- 支持可信自签名连接 - ([ee8c134](https://gitlab.com/HttpAnimations/prune-nas/commit/ee8c1348f6846d5fa4a3d6457a913ad7e0d437ec)) - HttpAnimations
+- 实现文件任务和通知接口 - ([1f63060](https://gitlab.com/HttpAnimations/prune-nas/commit/1f63060bd0b79bb24b3bf43ef5225b07376cbbca)) - HttpAnimations
+#### Bug Fixes
+- 修正 TrueNAS 25.10 操作和健康映射 - ([99a94db](https://gitlab.com/HttpAnimations/prune-nas/commit/99a94dbbdf5606c79c6947b782049029bebc4843)) - HttpAnimations
+- 修正高风险操作映射 - ([c4d4d33](https://gitlab.com/HttpAnimations/prune-nas/commit/c4d4d333ccfbf19c24565597009d0f272e9c8187)) - HttpAnimations
+#### Chores
+- 更新 Rust 锁文件版本 - ([f339357](https://gitlab.com/HttpAnimations/prune-nas/commit/f339357177788f5571c9aa5a0c1d9683c2fdf920)) - HttpAnimations
+
+- - -
+
 ## [v0.1.1](https://gitlab.com/HttpAnimations/prune-nas/compare/27f0af284b97f25504b588c65d43a237c329ab69..v0.1.1) - 2026-12-16
 #### Bug Fixes
 - 修复容器运行环境 - ([828d490](https://gitlab.com/HttpAnimations/prune-nas/commit/828d49039ea794dd2252a3fd2c5543cb05748690)) - HttpAnimations
