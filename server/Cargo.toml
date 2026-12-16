@@ -1,0 +1,54 @@
+[package]
+name = "prune"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.88.0"
+license = "AGPL-3.0-only"
+description = "A local-first command deck for TrueNAS"
+repository = "https://gitlab.com/HttpAnimations/prune-nas"
+homepage = "https://gitlab.com/HttpAnimations/prune-nas"
+
+[[bin]]
+name = "prune"
+path = "src/main.rs"
+
+[lib]
+name = "prune"
+path = "src/lib.rs"
+
+[workspace]
+resolver = "2"
+
+[dependencies]
+axum = { version = "0.7", features = ["multipart", "ws"] }
+tower = "0.5"
+tower-http = { version = "0.6", features = ["trace", "compression-gzip", "fs", "limit", "set-header"] }
+tokio = { version = "1", features = ["full"] }
+futures = "0.3"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+chrono = { version = "0.4", features = ["serde"] }
+uuid = { version = "1", features = ["v4", "serde"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+thiserror = "1"
+anyhow = "1"
+argon2 = "0.5"
+rand = "0.8"
+totp-rs = { version = "5", features = ["qr", "gen_secret"] }
+base64 = "0.22"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+tokio-tungstenite = { version = "0.24", default-features = false, features = ["connect", "rustls-tls-webpki-roots"] }
+include_dir = "0.7"
+mime_guess = "2"
+percent-encoding = "2"
+
+[dev-dependencies]
+tempfile = "3"
+tokio = { version = "1", features = ["test-util"] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+strip = true
+codegen-units = 1
