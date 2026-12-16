@@ -6,6 +6,7 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use include_dir::{include_dir, Dir};
+use rand::distributions::{Alphanumeric, DistString};
 use serde::Deserialize;
 use serde_json::{json, Value};
 use totp_rs::{Algorithm, Secret, TOTP};
@@ -308,8 +309,18 @@ async fn change_password(
         }
     };
     settings.owner_password_hash = hash;
-    match state.save_settings(settings).await {
-        Ok(_) => Json(json!({"ok": true})).into_response(),
+    settings.session_key = Alphanumeric.sample_string(&mut rand::thread_rng(), 64);
+    match state.save_settings(settings.clone()).await {
+        Ok(_) => {
+            let token = issue_session(&settings.owner_username, &settings.session_key);
+            let mut response = Json(json!({"ok": true})).into_response();
+            if let Ok(cookie) = HeaderValue::from_str(&format!(
+                "{SESSION_COOKIE}={token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=604800"
+            )) {
+                response.headers_mut().insert(header::SET_COOKIE, cookie);
+            }
+            response
+        }
         Err(error) => (
             StatusCode::INTERNAL_SERVER_ERROR,
             Json(json!({"ok": false, "error": error.to_string()})),
@@ -551,10 +562,28 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(changed.status(), StatusCode::OK);
+        assert!(changed
+            .headers()
+            .get(header::SET_COOKIE)
+            .unwrap()
+            .to_str()
+            .unwrap()
+            .starts_with(&format!("{SESSION_COOKIE}=")));
         assert!(verify_password(
             &state.settings.read().await.owner_password_hash,
             "new-password"
         ));
+        let old_session = router(state.clone())
+            .oneshot(
+                Request::builder()
+                    .uri("/api/dashboard")
+                    .header(header::COOKIE, &cookie)
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(old_session.status(), StatusCode::UNAUTHORIZED);
     }
 
     #[tokio::test]
