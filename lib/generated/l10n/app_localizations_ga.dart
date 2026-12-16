@@ -559,4 +559,16 @@ class AppLocalizationsGa extends AppLocalizations {
 
   @override
   String get refresh => 'Athnuaigh';
+
+  @override
+  String get signInTitle => 'Logáil isteach chuig Prune';
+
+  @override
+  String get signInIntro => 'Úsáid do chuntas áitiúil Prune.';
+
+  @override
+  String get signIn => 'Logáil isteach';
+
+  @override
+  String get signInFailed => 'Ainm úsáideora, pasfhocal nó cód mícheart.';
 }

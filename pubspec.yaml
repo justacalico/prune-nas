@@ -30,6 +30,7 @@ flutter:
   generate: true
   assets:
     - assets/icon/icon-1024.png
+    - assets/fonts/MaterialIcons-Regular.otf
   fonts:
     - family: Inter
       fonts:

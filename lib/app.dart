@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import 'api/prune_api.dart';
 import 'generated/l10n/app_localizations.dart';
+import 'pages/login_page.dart';
 import 'pages/setup_page.dart';
 import 'prune_controller.dart';
 import 'shell.dart';
@@ -58,11 +59,12 @@ class PruneHome extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = context.watch<PruneController>();
-    final data = state.dashboard;
-    if (data != null && !data.status.configured) return const SetupPage();
-    if (data == null && !state.loading && state.loadError.isEmpty) {
-      return const SetupPage();
+    final auth = state.authState;
+    if (auth == null) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
+    if (!auth.configured) return const SetupPage();
+    if (!auth.authenticated) return const LoginPage();
     return const AppShell();
   }
 }

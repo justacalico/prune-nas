@@ -28,6 +28,39 @@ class HttpPruneApi implements PruneApi {
   }
 
   @override
+  Future<AuthState> loadAuthState() async {
+    final json = await _json('/api/auth/session');
+    return AuthState.fromJson(json);
+  }
+
+  @override
+  Future<OperationResult> login(
+    String username,
+    String password, [
+    String otpToken = '',
+  ]) async {
+    final response = await client.post(
+      _uri('/api/auth/login'),
+      headers: {'content-type': 'application/json'},
+      body: jsonEncode({
+        'username': username,
+        'password': password,
+        'otp_token': otpToken,
+      }),
+    );
+    final body = jsonDecode(response.body) as Map<String, dynamic>;
+    return OperationResult(
+      response.statusCode < 300,
+      body['error'] as String? ?? body['message'] as String? ?? '',
+    );
+  }
+
+  @override
+  Future<void> logout() async {
+    await client.post(_uri('/api/auth/logout'));
+  }
+
+  @override
   Future<DashboardData> loadDashboard() async {
     final json = await _json('/api/dashboard');
     return parseDashboard(json);

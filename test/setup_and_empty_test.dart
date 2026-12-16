@@ -34,6 +34,41 @@ void main() {
     await finishSurfaceSize(tester);
   });
 
+  testWidgets('login validates and reports failed credentials', (tester) async {
+    await pumpPrune(tester, api: const DemoPruneApi(authenticated: false));
+    expect(find.text('Sign in to Prune'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).at(1), 'bad');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).at(2), '000000');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    await tapText(tester, 'Sign in');
+    expect(find.text('Incorrect username, password or code.'), findsOneWidget);
+    await finishSurfaceSize(tester);
+  });
+
+  testWidgets('login accepts credentials and submits from the otp field', (
+    tester,
+  ) async {
+    await pumpPrune(tester, api: const DemoPruneApi(authenticated: false));
+    await tester.enterText(find.byType(TextField).at(0), 'owner');
+    await tester.enterText(find.byType(TextField).at(1), 'password');
+    await tester.enterText(find.byType(TextField).at(2), '123456');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(find.text('Sign in to Prune'), findsNothing);
+    await finishSurfaceSize(tester);
+  });
+
+  testWidgets('missing authentication state renders a loading indicator', (
+    tester,
+  ) async {
+    await pumpPrune(tester, api: const AuthFailingPruneApi(), settle: false);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    await finishSurfaceSize(tester);
+  });
+
   testWidgets('empty server state renders every empty panel', (tester) async {
     final controller = await pumpPrune(tester, api: const EmptyPruneApi());
     final expected = <int, String>{

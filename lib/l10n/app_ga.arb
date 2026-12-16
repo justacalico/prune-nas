@@ -179,4 +179,9 @@
   "username": "Ainm úsáideora",
   "password": "Pasfhocal",
   "refresh": "Athnuaigh"
+,
+  "signInTitle": "Logáil isteach chuig Prune",
+  "signInIntro": "Úsáid do chuntas áitiúil Prune.",
+  "signIn": "Logáil isteach",
+  "signInFailed": "Ainm úsáideora, pasfhocal nó cód mícheart."
 }

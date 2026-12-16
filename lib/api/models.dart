@@ -1,5 +1,26 @@
 import 'package:flutter/material.dart';
 
+class AuthState {
+  final bool configured;
+  final bool authenticated;
+  final String username;
+  final bool mfaEnabled;
+
+  const AuthState({
+    required this.configured,
+    required this.authenticated,
+    required this.username,
+    required this.mfaEnabled,
+  });
+
+  factory AuthState.fromJson(Map<String, dynamic> json) => AuthState(
+    configured: json['configured'] == true,
+    authenticated: json['authenticated'] == true,
+    username: json['username'] as String? ?? '',
+    mfaEnabled: json['mfa_enabled'] == true,
+  );
+}
+
 class ServerStatus {
   final bool configured;
   final bool connected;

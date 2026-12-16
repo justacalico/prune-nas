@@ -179,4 +179,9 @@
   "username": "Username",
   "password": "Password",
   "refresh": "Refresh"
+,
+  "signInTitle": "Sign in to Prune",
+  "signInIntro": "Use your local Prune account.",
+  "signIn": "Sign in",
+  "signInFailed": "Incorrect username, password or code."
 }

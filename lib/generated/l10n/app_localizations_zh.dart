@@ -547,4 +547,16 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get refresh => '刷新';
+
+  @override
+  String get signInTitle => '登录 Prune';
+
+  @override
+  String get signInIntro => '使用本地 Prune 账户。';
+
+  @override
+  String get signIn => '登录';
+
+  @override
+  String get signInFailed => '用户名、密码或验证码不正确。';
 }

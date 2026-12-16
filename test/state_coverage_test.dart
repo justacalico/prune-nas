@@ -33,6 +33,16 @@ void main() {
     await finishSurfaceSize(tester);
   });
 
+  testWidgets('logout returns to the sign-in screen', (tester) async {
+    final controller = await pumpPrune(tester);
+    await controller.logout();
+    await tester.pumpAndSettle();
+    expect(controller.authState?.authenticated, isFalse);
+    expect(controller.dashboard, isNull);
+    expect(find.text('Sign in to Prune'), findsOneWidget);
+    await finishSurfaceSize(tester);
+  });
+
   testWidgets('up-to-date update checks render the current version', (
     tester,
   ) async {

@@ -5,8 +5,9 @@ import 'prune_api.dart';
 
 class DemoPruneApi implements PruneApi {
   final bool configured;
+  final bool authenticated;
 
-  const DemoPruneApi({this.configured = true});
+  const DemoPruneApi({this.configured = true, this.authenticated = true});
 
   static const status = ServerStatus(
     configured: true,
@@ -301,6 +302,29 @@ class DemoPruneApi implements PruneApi {
       permissions: 'rw-r--r--',
     ),
   ];
+
+  @override
+  Future<AuthState> loadAuthState() async => AuthState(
+    configured: configured,
+    authenticated: configured && authenticated,
+    username: 'owner',
+    mfaEnabled: false,
+  );
+
+  @override
+  Future<OperationResult> login(
+    String username,
+    String password, [
+    String otpToken = '',
+  ]) async {
+    if (username.isEmpty || password.isEmpty) {
+      return const OperationResult(false, 'missing');
+    }
+    return const OperationResult(true, 'signed-in');
+  }
+
+  @override
+  Future<void> logout() async {}
 
   @override
   Future<OperationResult> bootstrap(

@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -68,6 +66,24 @@ class EmptyPruneApi implements PruneApi {
   Future<List<FileEntry>> listFiles(String path) async => const [];
 
   @override
+  Future<AuthState> loadAuthState() async => AuthState(
+    configured: configured,
+    authenticated: configured,
+    username: 'owner',
+    mfaEnabled: false,
+  );
+
+  @override
+  Future<OperationResult> login(
+    String username,
+    String password, [
+    String otpToken = '',
+  ]) async => const OperationResult(false, 'failed');
+
+  @override
+  Future<void> logout() async {}
+
+  @override
   Future<OperationResult> bootstrap(
     String username,
     String password,
@@ -84,6 +100,13 @@ class EmptyPruneApi implements PruneApi {
 
   @override
   Future<UpdateState> checkUpdates() async => throw StateError('offline');
+}
+
+class AuthFailingPruneApi extends DemoPruneApi {
+  const AuthFailingPruneApi();
+
+  @override
+  Future<AuthState> loadAuthState() async => throw StateError('offline');
 }
 
 class SlowFilesPruneApi extends DemoPruneApi {
@@ -155,14 +178,9 @@ Future<void> loadTestFonts() async {
     ..addFont(rootBundle.load('assets/fonts/Inter-SemiBold.ttf'))
     ..addFont(rootBundle.load('assets/fonts/Inter-Bold.ttf'));
   await loader.load();
-  final iconFile = File(
-    '/home/calico/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
-  );
-  if (iconFile.existsSync()) {
-    final icons = FontLoader('MaterialIcons')
-      ..addFont(Future.value(ByteData.sublistView(iconFile.readAsBytesSync())));
-    await icons.load();
-  }
+  final icons = FontLoader('MaterialIcons')
+    ..addFont(rootBundle.load('assets/fonts/MaterialIcons-Regular.otf'));
+  await icons.load();
 }
 
 Future<PruneController> pumpPrune(
@@ -173,6 +191,7 @@ Future<PruneController> pumpPrune(
   Locale? locale,
   Size size = const Size(1440, 1100),
   Map<String, Object> preferences = const {},
+  bool settle = true,
 }) async {
   SharedPreferences.setMockInitialValues({
     'advanced': advanced,
@@ -186,7 +205,11 @@ Future<PruneController> pumpPrune(
   if (advanced) await controller.setAdvancedMode(true);
   if (locale != null) await controller.setLocale(locale);
   controller.selectNav(navIndex);
-  await tester.pumpAndSettle();
+  if (settle) {
+    await tester.pumpAndSettle();
+  } else {
+    await tester.pump();
+  }
   return controller;
 }
 

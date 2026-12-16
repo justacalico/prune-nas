@@ -1176,6 +1176,30 @@ abstract class AppLocalizations {
   /// In en_GB, this message translates to:
   /// **'Refresh'**
   String get refresh;
+
+  /// No description provided for @signInTitle.
+  ///
+  /// In en_GB, this message translates to:
+  /// **'Sign in to Prune'**
+  String get signInTitle;
+
+  /// No description provided for @signInIntro.
+  ///
+  /// In en_GB, this message translates to:
+  /// **'Use your local Prune account.'**
+  String get signInIntro;
+
+  /// No description provided for @signIn.
+  ///
+  /// In en_GB, this message translates to:
+  /// **'Sign in'**
+  String get signIn;
+
+  /// No description provided for @signInFailed.
+  ///
+  /// In en_GB, this message translates to:
+  /// **'Incorrect username, password or code.'**
+  String get signInFailed;
 }
 
 class _AppLocalizationsDelegate

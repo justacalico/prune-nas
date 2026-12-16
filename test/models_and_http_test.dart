@@ -84,6 +84,10 @@ void main() {
 
   test('demo api operations return deterministic data', () async {
     const api = DemoPruneApi();
+    expect((await api.loadAuthState()).authenticated, isTrue);
+    expect((await api.login('', '')).ok, isFalse);
+    expect((await api.login('u', 'p')).ok, isTrue);
+    await api.logout();
     expect((await api.loadDashboard()).status.hostname, 'nas.home');
     expect((await api.listFiles('/')).length, 3);
     expect((await api.bootstrap('', '', '')).ok, isFalse);
@@ -233,6 +237,20 @@ void main() {
       },
     ];
     final client = FakeHttpClient({
+      'GET /root/api/auth/session': http.Response(
+        jsonEncode({
+          'configured': true,
+          'authenticated': true,
+          'username': 'owner',
+          'mfa_enabled': true,
+        }),
+        200,
+      ),
+      'POST /root/api/auth/login': http.Response(jsonEncode({'ok': true}), 200),
+      'POST /root/api/auth/logout': http.Response(
+        jsonEncode({'ok': true}),
+        200,
+      ),
       'GET /root/api/dashboard': http.Response(jsonEncode(dashboard), 200),
       'GET /root/api/files': http.Response(jsonEncode(files), 200),
       'POST /root/api/bootstrap': http.Response(
@@ -256,6 +274,11 @@ void main() {
       ),
     });
     final api = HttpPruneApi(client, baseUri: Uri.parse('http://server/root/'));
+    final auth = await api.loadAuthState();
+    expect(auth.authenticated, isTrue);
+    expect(auth.mfaEnabled, isTrue);
+    expect((await api.login('owner', 'password', '123456')).ok, isTrue);
+    await api.logout();
     final parsed = await api.loadDashboard();
     expect(parsed.status.hostname, 'nas');
     expect(parsed.cpu.fraction, 0.1);
@@ -287,11 +310,14 @@ void main() {
       'GET /api/files': http.Response('failed', 500),
       'POST /api/bootstrap': http.Response(jsonEncode({'message': 'bad'}), 502),
       'POST /api/actions': http.Response(jsonEncode({'message': 'bad'}), 200),
+      'POST /api/auth/login': http.Response(jsonEncode({'error': 'bad'}), 401),
     });
     final api = HttpPruneApi(client, baseUri: Uri.parse('http://server'));
     await expectLater(api.loadDashboard(), throwsStateError);
     await expectLater(api.listFiles('/'), throwsStateError);
     expect((await api.bootstrap('u', 'p', 's')).ok, isFalse);
     expect((await api.runAction('target', 'action', const {})).message, 'bad');
+    expect((await api.login('u', 'p')).ok, isFalse);
+    expect((await api.login('u', 'p')).message, 'bad');
   });
 }

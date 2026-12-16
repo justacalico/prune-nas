@@ -179,4 +179,9 @@
   "username": "用户名",
   "password": "密码",
   "refresh": "刷新"
+,
+  "signInTitle": "登录 Prune",
+  "signInIntro": "使用本地 Prune 账户。",
+  "signIn": "登录",
+  "signInFailed": "用户名、密码或验证码不正确。"
 }

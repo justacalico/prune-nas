@@ -1,6 +1,13 @@
 import 'models.dart';
 
 abstract class PruneApi {
+  Future<AuthState> loadAuthState();
+  Future<OperationResult> login(
+    String username,
+    String password, [
+    String otpToken = '',
+  ]);
+  Future<void> logout();
   Future<DashboardData> loadDashboard();
   Future<List<FileEntry>> listFiles(String path);
   Future<OperationResult> bootstrap(

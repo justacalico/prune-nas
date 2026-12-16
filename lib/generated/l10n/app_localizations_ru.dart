@@ -561,4 +561,16 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get refresh => 'Обновить';
+
+  @override
+  String get signInTitle => 'Войти в Prune';
+
+  @override
+  String get signInIntro => 'Используйте локальную учётную запись Prune.';
+
+  @override
+  String get signIn => 'Войти';
+
+  @override
+  String get signInFailed => 'Неверное имя пользователя, пароль или код.';
 }

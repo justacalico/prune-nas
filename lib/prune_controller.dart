@@ -8,6 +8,7 @@ enum PruneThemeChoice { system, light, dark, oled }
 
 class PruneController extends ChangeNotifier {
   final PruneApi api;
+  AuthState? authState;
   DashboardData? dashboard;
   List<FileEntry> files = const [];
   String currentPath = '/mnt/tank/media';
@@ -30,7 +31,17 @@ class PruneController extends ChangeNotifier {
     themeChoice = PruneThemeChoice.values[prefs.getInt('theme') ?? 0];
     advancedMode = prefs.getBool('advanced') ?? false;
     notifyListeners();
-    await refresh();
+    try {
+      authState = await api.loadAuthState();
+    } catch (_) {
+      authState = null;
+    }
+    if (authState?.configured == true && authState?.authenticated == true) {
+      await refresh();
+    } else {
+      loading = false;
+      notifyListeners();
+    }
   }
 
   Future<void> refresh() async {
@@ -95,6 +106,36 @@ class PruneController extends ChangeNotifier {
     return ThemeMode.system;
   }
 
+  Future<OperationResult> login(
+    String username,
+    String password, [
+    String otpToken = '',
+  ]) async {
+    final result = await api.login(username, password, otpToken);
+    if (result.ok) {
+      authState = AuthState(
+        configured: true,
+        authenticated: true,
+        username: username,
+        mfaEnabled: authState?.mfaEnabled ?? false,
+      );
+      await refresh();
+    }
+    return result;
+  }
+
+  Future<void> logout() async {
+    await api.logout();
+    authState = AuthState(
+      configured: authState?.configured ?? true,
+      authenticated: false,
+      username: '',
+      mfaEnabled: authState?.mfaEnabled ?? false,
+    );
+    dashboard = null;
+    notifyListeners();
+  }
+
   Future<OperationResult> bootstrap(
     String username,
     String password,
@@ -107,7 +148,15 @@ class PruneController extends ChangeNotifier {
       serverAddress,
       otpToken,
     );
-    if (result.ok) await refresh();
+    if (result.ok) {
+      authState = AuthState(
+        configured: true,
+        authenticated: true,
+        username: username,
+        mfaEnabled: authState?.mfaEnabled ?? false,
+      );
+      await refresh();
+    }
     return result;
   }
 

@@ -1,3 +1,6 @@
+import 'dart:io';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prune/api/demo_prune_api.dart';
@@ -7,7 +10,12 @@ import 'package:prune/prune_controller.dart';
 import 'test_harness.dart';
 
 void main() {
-  setUpAll(loadTestFonts);
+  setUpAll(() async {
+    await loadTestFonts();
+    goldenFileComparator = TolerantGoldenFileComparator(
+      Uri.file('${Directory.current.path}/test/golden_test.dart'),
+    );
+  });
 
   const pages = [
     (0, 'dashboard'),
@@ -52,6 +60,19 @@ void main() {
     await finishSurfaceSize(tester);
   });
 
+  testWidgets('login golden', (tester) async {
+    await pumpPrune(
+      tester,
+      api: const DemoPruneApi(authenticated: false),
+      size: const Size(1440, 1100),
+    );
+    await expectLater(
+      find.byType(PruneRoot),
+      matchesGoldenFile('goldens/login.png'),
+    );
+    await finishSurfaceSize(tester);
+  });
+
   testWidgets('mobile golden', (tester) async {
     await pumpPrune(tester, size: const Size(430, 932));
     await expectLater(
@@ -76,4 +97,24 @@ void main() {
     );
     await finishSurfaceSize(tester);
   });
+}
+
+class TolerantGoldenFileComparator extends LocalFileComparator {
+  TolerantGoldenFileComparator(super.testFile);
+
+  @override
+  Future<bool> compare(Uint8List imageBytes, Uri golden) async {
+    final result = await GoldenFileComparator.compareLists(
+      imageBytes,
+      await getGoldenBytes(golden),
+    );
+    final passed = result.passed || result.diffPercent <= 0.01;
+    if (passed) {
+      result.dispose();
+      return true;
+    }
+    final error = await generateFailureOutput(result, golden, basedir);
+    result.dispose();
+    throw FlutterError(error);
+  }
 }

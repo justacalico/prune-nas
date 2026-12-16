@@ -558,6 +558,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get refresh => 'Refresh';
+
+  @override
+  String get signInTitle => 'Sign in to Prune';
+
+  @override
+  String get signInIntro => 'Use your local Prune account.';
+
+  @override
+  String get signIn => 'Sign in';
+
+  @override
+  String get signInFailed => 'Incorrect username, password or code.';
 }
 
 /// The translations for English, as used in the United Kingdom (`en_GB`).
@@ -1113,4 +1125,16 @@ class AppLocalizationsEnGb extends AppLocalizationsEn {
 
   @override
   String get refresh => 'Refresh';
+
+  @override
+  String get signInTitle => 'Sign in to Prune';
+
+  @override
+  String get signInIntro => 'Use your local Prune account.';
+
+  @override
+  String get signIn => 'Sign in';
+
+  @override
+  String get signInFailed => 'Incorrect username, password or code.';
 }
