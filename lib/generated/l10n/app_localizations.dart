@@ -1156,7 +1156,7 @@ abstract class AppLocalizations {
   /// No description provided for @connectionFailed.
   ///
   /// In en_GB, this message translates to:
-  /// **'Could not connect. Check the address and credentials.'**
+  /// **'Could not connect. Check the address and credentials. You may need to use https:// in the server address.'**
   String get connectionFailed;
 
   /// No description provided for @validating.

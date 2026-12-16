@@ -175,7 +175,7 @@
   "adminUser": "管理员用户",
   "adminPassword": "管理员密码",
   "otpToken": "一次性密码（如需要）",
-  "connectionFailed": "无法连接。请检查地址和凭据。",
+  "connectionFailed": "无法连接。请检查地址和凭据。服务器地址可能需要使用 https://。",
   "validating": "正在检查连接",
   "continueLabel": "继续",
   "cancel": "取消",

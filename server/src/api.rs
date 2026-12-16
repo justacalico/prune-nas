@@ -22,7 +22,7 @@ use crate::dashboard::dashboard;
 use crate::files::{create_directory, download_file, list_files, upload_file};
 use crate::notifications::{notification_settings, save_notification_settings, test_notification};
 use crate::state::{AppState, StoredSettings};
-use crate::truenas::{normalize_fingerprint, valid_fingerprint, TrueNasClient};
+use crate::truenas::{normalize_fingerprint, valid_fingerprint, ApiKeyCredentials, TrueNasClient};
 use crate::updates::check_updates;
 
 static FRONTEND: Dir = include_dir!("$CARGO_MANIFEST_DIR/frontend");
@@ -248,8 +248,11 @@ async fn bootstrap(State(state): State<AppState>, Json(input): Json<BootstrapReq
         )
             .into_response();
     }
-    let api_key = if let Some(api_key) = input.api_key.filter(|value| !value.is_empty()) {
-        api_key
+    let credentials = if let Some(api_key) = input.api_key.filter(|value| !value.is_empty()) {
+        ApiKeyCredentials {
+            username: input.username.clone(),
+            key: api_key,
+        }
     } else {
         match TrueNasClient::create_api_key(
             &input.server_address,
@@ -260,7 +263,7 @@ async fn bootstrap(State(state): State<AppState>, Json(input): Json<BootstrapReq
         )
         .await
         {
-            Ok(api_key) => api_key,
+            Ok(credentials) => credentials,
             Err(error) => {
                 return (
                     StatusCode::BAD_GATEWAY,
@@ -272,8 +275,8 @@ async fn bootstrap(State(state): State<AppState>, Json(input): Json<BootstrapReq
     };
     let client = match TrueNasClient::new(
         &input.server_address,
-        &input.username,
-        &api_key,
+        &credentials.username,
+        &credentials.key,
         &certificate_fingerprint,
     ) {
         Ok(client) => client,
@@ -305,7 +308,8 @@ async fn bootstrap(State(state): State<AppState>, Json(input): Json<BootstrapReq
     let current = state.settings.read().await.clone();
     let next = StoredSettings {
         server_address: input.server_address,
-        api_key,
+        api_key: credentials.key,
+        api_username: credentials.username,
         certificate_fingerprint,
         owner_username: input.username.clone(),
         owner_password_hash: password_hash,
@@ -512,8 +516,10 @@ mod tests {
     use crate::config::Config;
     use futures::{SinkExt, StreamExt};
     use tempfile::TempDir;
+    use tokio::net::TcpStream;
     use tokio_tungstenite::accept_async;
     use tokio_tungstenite::tungstenite::Message;
+    use tokio_tungstenite::WebSocketStream;
     use tower::ServiceExt;
 
     async fn state() -> (AppState, TempDir) {
@@ -818,6 +824,7 @@ mod tests {
             .to_string();
         assert!(cookie.contains(SESSION_COOKIE));
         assert!(state.settings.read().await.configured());
+        assert_eq!(state.settings.read().await.api_username, "owner");
         assert_eq!(
             state.settings.read().await.certificate_fingerprint,
             "ab".repeat(32)
@@ -837,5 +844,109 @@ mod tests {
         let body = response_body(response).await;
         assert_eq!(body["authenticated"], true);
         assert_eq!(body["username"], "owner");
+    }
+
+    type TestSocket = WebSocketStream<TcpStream>;
+
+    async fn read_rpc(socket: &mut TestSocket) -> Value {
+        loop {
+            let frame = socket.next().await.unwrap().unwrap();
+            if let Message::Text(text) = frame {
+                return serde_json::from_str(&text).unwrap();
+            }
+        }
+    }
+
+    async fn respond_rpc(socket: &mut TestSocket, id: i64, result: Value) {
+        socket
+            .send(Message::Text(
+                json!({"jsonrpc":"2.0","id":id,"result":result}).to_string(),
+            ))
+            .await
+            .unwrap();
+    }
+
+    #[tokio::test]
+    async fn bootstrap_provisions_a_dedicated_service_account() {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        tokio::spawn(async move {
+            let (stream, _) = listener.accept().await.unwrap();
+            let mut socket = accept_async(stream).await.unwrap();
+            let auth = read_rpc(&mut socket).await;
+            assert_eq!(auth["params"][0]["mechanism"], "PASSWORD_PLAIN");
+            respond_rpc(
+                &mut socket,
+                auth["id"].as_i64().unwrap(),
+                json!({"response_type":"SUCCESS"}),
+            )
+            .await;
+            loop {
+                let request = read_rpc(&mut socket).await;
+                let id = request["id"].as_i64().unwrap();
+                match request["method"].as_str().unwrap() {
+                    "group.query" => {
+                        respond_rpc(&mut socket, id, json!([{"id":40}])).await;
+                    }
+                    "user.query" => respond_rpc(&mut socket, id, json!([])).await,
+                    "user.create" => {
+                        assert_eq!(request["params"][0]["username"], "prune");
+                        assert_eq!(request["params"][0]["groups"], json!([40]));
+                        respond_rpc(&mut socket, id, json!({"id":72})).await;
+                    }
+                    "api_key.query" => respond_rpc(&mut socket, id, json!([])).await,
+                    "api_key.create" => {
+                        assert_eq!(request["params"][0]["username"], "prune");
+                        assert_eq!(request["params"][0]["name"], "Prune service");
+                        respond_rpc(&mut socket, id, json!({"id":24,"key":"24-secret"})).await;
+                        break;
+                    }
+                    method => panic!("unexpected bootstrap method {method}"),
+                }
+            }
+
+            let (stream, _) = listener.accept().await.unwrap();
+            let mut socket = accept_async(stream).await.unwrap();
+            let auth = read_rpc(&mut socket).await;
+            assert_eq!(auth["params"][0]["mechanism"], "API_KEY_PLAIN");
+            assert_eq!(auth["params"][0]["username"], "prune");
+            assert_eq!(auth["params"][0]["api_key"], "24-secret");
+            respond_rpc(
+                &mut socket,
+                auth["id"].as_i64().unwrap(),
+                json!({"response_type":"SUCCESS"}),
+            )
+            .await;
+            let info = read_rpc(&mut socket).await;
+            assert_eq!(info["method"], "system.info");
+            respond_rpc(
+                &mut socket,
+                info["id"].as_i64().unwrap(),
+                json!({"hostname":"nas"}),
+            )
+            .await;
+        });
+        let (state, _dir) = state().await;
+        let payload = json!({
+            "server_address": format!("ws://{address}"),
+            "username": "owner",
+            "password": "correct horse"
+        });
+        let response = router(state.clone())
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/bootstrap")
+                    .header(header::CONTENT_TYPE, "application/json")
+                    .body(Body::from(payload.to_string()))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        let settings = state.settings.read().await;
+        assert_eq!(settings.owner_username, "owner");
+        assert_eq!(settings.api_username, "prune");
+        assert_eq!(settings.api_key, "24-secret");
     }
 }

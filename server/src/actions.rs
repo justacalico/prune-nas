@@ -602,7 +602,7 @@ async fn call_value(state: &AppState, method: &str, params: Value) -> Result<Val
     let settings = state.settings.read().await.clone();
     let client = TrueNasClient::new(
         &settings.server_address,
-        &settings.owner_username,
+        settings.truenas_username(),
         &settings.api_key,
         &settings.certificate_fingerprint,
     )
@@ -617,7 +617,7 @@ async fn call_job_value(state: &AppState, method: &str, params: Value) -> Result
     let settings = state.settings.read().await.clone();
     let client = TrueNasClient::new(
         &settings.server_address,
-        &settings.owner_username,
+        settings.truenas_username(),
         &settings.api_key,
         &settings.certificate_fingerprint,
     )

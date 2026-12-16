@@ -46,7 +46,7 @@ pub async fn dashboard(state: &AppState) -> Value {
     }
     let client = match TrueNasClient::new(
         &settings.server_address,
-        &settings.owner_username,
+        settings.truenas_username(),
         &settings.api_key,
         &settings.certificate_fingerprint,
     ) {
