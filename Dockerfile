@@ -1,7 +1,10 @@
-FROM alpine:3.21
+FROM debian:bookworm-slim
 ARG TARGETARCH
-RUN apk add --no-cache ca-certificates \
-  && adduser -D -H -u 10001 prune \
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends ca-certificates \
+  && rm -rf /var/lib/apt/lists/* \
+  && groupadd --system --gid 10001 prune \
+  && useradd --system --uid 10001 --gid prune --home-dir /data --shell /usr/sbin/nologin prune \
   && mkdir -p /data \
   && chown prune:prune /data
 COPY dist/linux-${TARGETARCH}/prune /usr/local/bin/prune
