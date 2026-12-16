@@ -30,7 +30,7 @@ Prune is designed to run as a custom app on the same TrueNAS server. Use the com
 ```yaml
 services:
   prune:
-    image: registry.gitlab.com/httpanimations/prune-nas/prune:latest
+    image: ghcr.io/justacalico/prune-nas:latest
     restart: unless-stopped
     ports:
       - "8484:8484"

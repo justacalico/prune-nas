@@ -11,6 +11,7 @@ on:
 permissions:
   contents: write
   actions: read
+  packages: write
 
 env:
   FLUTTER_VERSION: "3.47.7"
@@ -176,10 +177,22 @@ jobs:
           (cd build && zip -qr ../dist/prune-web.zip web)
           cp packaging/truenas/docker-compose.yaml dist/prune-truenas-compose.yaml
 
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
       - name: Build OCI images
         run: |
           docker buildx build --platform linux/amd64 --output type=oci,dest=dist/prune-oci-linux-x86_64.tar .
           docker buildx build --platform linux/arm64 --output type=oci,dest=dist/prune-oci-linux-aarch64.tar .
+
+      - name: Push release image
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GHCR_TOKEN" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+          IMAGE=ghcr.io/justacalico/prune-nas
+          docker buildx build --platform linux/amd64,linux/arm64 --push -t "$IMAGE:${{ github.ref_name }}" -t "$IMAGE:latest" .
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
