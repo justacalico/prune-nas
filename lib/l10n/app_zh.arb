@@ -207,5 +207,18 @@
   "confirmVmDeleteBody": "删除此虚拟机会永久删除连接到它的每个虚拟磁盘。",
   "upsConfigured": "已配置 UPS",
   "upsNotConfigured": "未配置 UPS",
-  "noUpsConfigured": "在 TrueNAS 中连接 UPS 后即可监控电源事件。"
+  "noUpsConfigured": "在 TrueNAS 中连接 UPS 后即可监控电源事件。",
+  "statusOnline": "在线",
+  "statusHealthy": "健康",
+  "statusPassed": "已通过",
+  "statusSuccess": "成功",
+  "statusDegraded": "降级",
+  "statusWarning": "警告",
+  "statusPaused": "已暂停",
+  "statusCritical": "严重",
+  "statusError": "错误",
+  "statusFaulted": "故障",
+  "statusOffline": "离线",
+  "statusInfo": "信息",
+  "statusStopped": "已停止"
 }

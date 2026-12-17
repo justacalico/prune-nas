@@ -21,42 +21,70 @@ class PageScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return buildHeader(context, constraints.maxWidth < 720);
+      },
+    );
+  }
+
+  Widget buildHeader(BuildContext context, bool compact) {
     final theme = Theme.of(context);
+    final subtitleStyle = theme.textTheme.bodyMedium?.copyWith(
+      color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
+    );
+    final refresh = onRefresh == null
+        ? null
+        : IconButton(
+            onPressed: onRefresh,
+            icon: const Icon(Icons.refresh),
+            tooltip: AppLocalizations.of(context)!.refresh,
+          );
+    final heading = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (!compact)
+          Text(
+            title,
+            style: theme.textTheme.headlineMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.4,
+            ),
+          ),
+        if (subtitle.isNotEmpty)
+          Padding(
+            padding: EdgeInsets.only(top: compact ? 0 : 2),
+            child: Text(subtitle, style: subtitleStyle),
+          ),
+        if (compact && actions.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Wrap(spacing: 8, runSpacing: 8, children: actions),
+        ],
+      ],
+    );
     return ListView(
-      padding: const EdgeInsets.all(20),
+      padding: EdgeInsets.fromLTRB(
+        compact ? 16 : 24,
+        compact ? 8 : 22,
+        compact ? 16 : 24,
+        28,
+      ),
       children: [
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: theme.textTheme.headlineMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  if (subtitle.isNotEmpty)
-                    Text(
-                      subtitle,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurface.withValues(
-                          alpha: 0.55,
-                        ),
-                      ),
-                    ),
-                ],
+            Expanded(child: heading),
+            if (!compact && actions.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(left: 16),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  alignment: WrapAlignment.end,
+                  children: actions,
+                ),
               ),
-            ),
-            ...actions,
-            if (onRefresh != null)
-              IconButton(
-                onPressed: onRefresh,
-                icon: const Icon(Icons.refresh),
-                tooltip: AppLocalizations.of(context)!.refresh,
-              ),
+            ?refresh,
           ],
         ),
         const SizedBox(height: 20),

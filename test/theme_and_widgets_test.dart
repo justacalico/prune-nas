@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:prune/generated/l10n/app_localizations_en.dart';
+import 'package:prune/generated/l10n/app_localizations_zh.dart';
 import 'package:prune/theme.dart';
 import 'package:prune/widgets/page_scaffold.dart';
 
@@ -36,6 +38,23 @@ void main() {
     expect(statusColor('faulted'), PruneTheme.danger);
     expect(statusColor('offline'), PruneTheme.danger);
     expect(statusColor('other'), PruneTheme.accent);
+    final en = AppLocalizationsEn();
+    expect(statusLabel(en, 'online'), 'Online');
+    expect(statusLabel(en, 'running'), 'Running');
+    expect(statusLabel(en, 'healthy'), 'Healthy');
+    expect(statusLabel(en, 'passed'), 'Passed');
+    expect(statusLabel(en, 'success'), 'Success');
+    expect(statusLabel(en, 'degraded'), 'Degraded');
+    expect(statusLabel(en, 'warning'), 'Warning');
+    expect(statusLabel(en, 'paused'), 'Paused');
+    expect(statusLabel(en, 'critical'), 'Critical');
+    expect(statusLabel(en, 'error'), 'Error');
+    expect(statusLabel(en, 'faulted'), 'Faulted');
+    expect(statusLabel(en, 'offline'), 'Offline');
+    expect(statusLabel(en, 'info'), 'Info');
+    expect(statusLabel(en, 'stopped'), 'Stopped');
+    expect(statusLabel(en, 'SMB'), 'SMB');
+    expect(statusLabel(AppLocalizationsZh(), 'online'), '在线');
   });
 
   test('theme variants are complete', () {
@@ -59,6 +78,8 @@ void main() {
                   sectionLabel(context, 'section'),
                   const StatusPill(label: 'warning'),
                   const MeterBar(fraction: 2),
+                  Switch(value: true, onChanged: (_) {}),
+                  Switch(value: false, onChanged: (_) {}),
                   const StatCard(
                     title: 'title',
                     value: 'value',

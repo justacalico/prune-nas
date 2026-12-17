@@ -66,7 +66,6 @@ class FoldersPage extends StatelessWidget {
           icon: const Icon(Icons.person_add_outlined, size: 18),
           label: Text(l10n.newUser),
         ),
-        const SizedBox(width: 8),
         FilledButton.icon(
           onPressed: () => createFolder(context),
           icon: const Icon(Icons.create_new_folder_outlined, size: 18),

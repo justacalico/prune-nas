@@ -654,6 +654,45 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get noUpsConfigured =>
       'Connect a UPS in TrueNAS to monitor power events.';
+
+  @override
+  String get statusOnline => 'Online';
+
+  @override
+  String get statusHealthy => 'Healthy';
+
+  @override
+  String get statusPassed => 'Passed';
+
+  @override
+  String get statusSuccess => 'Success';
+
+  @override
+  String get statusDegraded => 'Degraded';
+
+  @override
+  String get statusWarning => 'Warning';
+
+  @override
+  String get statusPaused => 'Paused';
+
+  @override
+  String get statusCritical => 'Critical';
+
+  @override
+  String get statusError => 'Error';
+
+  @override
+  String get statusFaulted => 'Faulted';
+
+  @override
+  String get statusOffline => 'Offline';
+
+  @override
+  String get statusInfo => 'Info';
+
+  @override
+  String get statusStopped => 'Stopped';
 }
 
 /// The translations for English, as used in the United Kingdom (`en_GB`).
@@ -1305,4 +1344,43 @@ class AppLocalizationsEnGb extends AppLocalizationsEn {
   @override
   String get noUpsConfigured =>
       'Connect a UPS in TrueNAS to monitor power events.';
+
+  @override
+  String get statusOnline => 'Online';
+
+  @override
+  String get statusHealthy => 'Healthy';
+
+  @override
+  String get statusPassed => 'Passed';
+
+  @override
+  String get statusSuccess => 'Success';
+
+  @override
+  String get statusDegraded => 'Degraded';
+
+  @override
+  String get statusWarning => 'Warning';
+
+  @override
+  String get statusPaused => 'Paused';
+
+  @override
+  String get statusCritical => 'Critical';
+
+  @override
+  String get statusError => 'Error';
+
+  @override
+  String get statusFaulted => 'Faulted';
+
+  @override
+  String get statusOffline => 'Offline';
+
+  @override
+  String get statusInfo => 'Info';
+
+  @override
+  String get statusStopped => 'Stopped';
 }

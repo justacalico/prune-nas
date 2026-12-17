@@ -207,5 +207,18 @@
   "confirmVmDeleteBody": "Scriosfaidh scriosadh an VM seo gach diosca measartha ceangailte leis go buan.",
   "upsConfigured": "UPS cumraithe",
   "upsNotConfigured": "Gan UPS cumraithe",
-  "noUpsConfigured": "Ceangail UPS in TrueNAS chun imeachtaí cumhachta a mhonatóiriú."
+  "noUpsConfigured": "Ceangail UPS in TrueNAS chun imeachtaí cumhachta a mhonatóiriú.",
+  "statusOnline": "Ar líne",
+  "statusHealthy": "Folláin",
+  "statusPassed": "Pasáilte",
+  "statusSuccess": "D'éirigh leis",
+  "statusDegraded": "Díghrádaithe",
+  "statusWarning": "Rabhadh",
+  "statusPaused": "Curtha ar sos",
+  "statusCritical": "Criticiúil",
+  "statusError": "Earráid",
+  "statusFaulted": "Lochtach",
+  "statusOffline": "As líne",
+  "statusInfo": "Eolas",
+  "statusStopped": "Stoptha"
 }

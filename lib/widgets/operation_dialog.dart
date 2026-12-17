@@ -43,6 +43,10 @@ Future<bool> showDestructiveConfirmDialog({
           child: Text(l10n.cancel),
         ),
         FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: Theme.of(dialogContext).colorScheme.error,
+            foregroundColor: Theme.of(dialogContext).colorScheme.onError,
+          ),
           onPressed: () => Navigator.pop(dialogContext, true),
           child: Text(l10n.continueAction),
         ),

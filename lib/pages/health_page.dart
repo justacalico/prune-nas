@@ -71,7 +71,14 @@ class HealthPage extends StatelessWidget {
                                 ?.copyWith(fontWeight: FontWeight.w700),
                           ),
                         ),
-                        StatusPill(label: upsStatus),
+                        StatusPill(
+                          label: upsStatus,
+                          tone: switch (health.upsStatus) {
+                            'configured' => 'healthy',
+                            'not_configured' => 'warning',
+                            _ => health.upsStatus,
+                          },
+                        ),
                       ],
                     ),
                     const SizedBox(height: 8),

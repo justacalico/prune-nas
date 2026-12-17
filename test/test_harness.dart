@@ -235,6 +235,10 @@ Future<void> loadTestFonts() async {
     ..addFont(rootBundle.load('assets/fonts/Inter-SemiBold.ttf'))
     ..addFont(rootBundle.load('assets/fonts/Inter-Bold.ttf'));
   await loader.load();
+  final cjk = FontLoader('Noto Sans SC')
+    ..addFont(rootBundle.load('assets/fonts/NotoSansSC-Regular.ttf'))
+    ..addFont(rootBundle.load('assets/fonts/NotoSansSC-Bold.ttf'));
+  await cjk.load();
   final icons = FontLoader('MaterialIcons')
     ..addFont(rootBundle.load('assets/fonts/MaterialIcons-Regular.otf'));
   await icons.load();

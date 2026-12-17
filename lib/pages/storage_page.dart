@@ -99,7 +99,10 @@ class StoragePage extends StatelessWidget {
                               ?.copyWith(fontWeight: FontWeight.w700),
                         ),
                       ),
-                      StatusPill(label: pool.status),
+                      StatusPill(
+                        label: statusLabel(l10n, pool.status),
+                        tone: pool.status,
+                      ),
                     ],
                   ),
                   const SizedBox(height: 12),
@@ -167,7 +170,10 @@ class StoragePage extends StatelessWidget {
                     subtitle: Text(
                       '${disk.serial} · ${disk.pool.isEmpty ? l10n.unused : disk.pool} · ${disk.temperature == null ? l10n.unknown : '${disk.temperature}°C'}',
                     ),
-                    trailing: StatusPill(label: disk.smartStatus),
+                    trailing: StatusPill(
+                      label: statusLabel(l10n, disk.smartStatus),
+                      tone: disk.smartStatus,
+                    ),
                   ),
               ],
             ),

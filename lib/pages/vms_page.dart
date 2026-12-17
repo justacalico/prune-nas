@@ -82,7 +82,10 @@ class VmsPage extends StatelessWidget {
                               ?.copyWith(fontWeight: FontWeight.w700),
                         ),
                       ),
-                      StatusPill(label: vm.status),
+                      StatusPill(
+                        label: statusLabel(l10n, vm.status),
+                        tone: vm.status,
+                      ),
                     ],
                   ),
                   const SizedBox(height: 12),

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'generated/l10n/app_localizations.dart';
+
 class PruneTheme {
   static const accent = Color(0xFF5B8DEF);
   static const plum = Color(0xFF8B5CF6);
@@ -22,68 +24,116 @@ class PruneTheme {
   static const oledBorder = Color(0xFF2A323E);
 
   static ThemeData dark() {
-    final scheme = ColorScheme.dark(
-      primary: accent,
-      secondary: plum,
-      surface: darkSurface,
-      error: danger,
-      onPrimary: Colors.white,
-      onSurface: const Color(0xFFE8EAED),
-    );
-    return base(scheme).copyWith(
-      scaffoldBackgroundColor: darkBg,
-      cardColor: darkCard,
-      dividerColor: darkBorder,
+    return base(
+      scheme(Brightness.dark, darkSurface, const Color(0xFFE8EAED)),
+      scaffold: darkBg,
+      card: darkCard,
+      divider: darkBorder,
     );
   }
 
   static ThemeData light() {
-    final scheme = ColorScheme.light(
-      primary: accent,
-      secondary: plum,
-      surface: lightSurface,
-      error: danger,
-      onPrimary: Colors.white,
-      onSurface: const Color(0xFF1A1D23),
-    );
-    return base(scheme).copyWith(
-      scaffoldBackgroundColor: lightBg,
-      cardColor: lightCard,
-      dividerColor: lightBorder,
+    return base(
+      scheme(Brightness.light, lightSurface, const Color(0xFF1A1D23)),
+      scaffold: lightBg,
+      card: lightCard,
+      divider: lightBorder,
     );
   }
 
   static ThemeData oled() {
-    final scheme = ColorScheme.dark(
-      primary: accent,
-      secondary: plum,
-      surface: oledSurface,
-      error: danger,
-      onPrimary: Colors.white,
-      onSurface: const Color(0xFFE8EAED),
-    );
-    return base(scheme).copyWith(
-      scaffoldBackgroundColor: Colors.black,
-      cardColor: oledCard,
-      dividerColor: oledBorder,
+    return base(
+      scheme(Brightness.dark, oledSurface, const Color(0xFFE8EAED)),
+      scaffold: Colors.black,
+      card: oledCard,
+      divider: oledBorder,
     );
   }
 
-  static ThemeData base(ColorScheme scheme) {
+  static ColorScheme scheme(
+    Brightness brightness,
+    Color surface,
+    Color onSurface,
+  ) {
+    return ColorScheme.fromSeed(
+      seedColor: accent,
+      brightness: brightness,
+      primary: accent,
+      onPrimary: Colors.white,
+      secondary: plum,
+      error: danger,
+      surface: surface,
+    ).copyWith(surface: surface, onSurface: onSurface);
+  }
+
+  static ThemeData base(
+    ColorScheme scheme, {
+    required Color scaffold,
+    required Color card,
+    required Color divider,
+  }) {
+    final dark = scheme.brightness == Brightness.dark;
     return ThemeData(
       useMaterial3: true,
       fontFamily: 'Inter',
+      fontFamilyFallback: const ['Noto Sans SC'],
       colorScheme: scheme,
+      scaffoldBackgroundColor: scaffold,
+      cardColor: card,
+      dividerColor: divider,
+      appBarTheme: AppBarTheme(
+        centerTitle: false,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        backgroundColor: scaffold,
+        foregroundColor: scheme.onSurface,
+        surfaceTintColor: Colors.transparent,
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: card,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      ),
+      chipTheme: ChipThemeData(
+        selectedColor: accent.withValues(alpha: dark ? 0.28 : 0.14),
+        checkmarkColor: accent,
+        side: BorderSide(color: divider),
+        shape: const StadiumBorder(),
+        labelStyle: TextStyle(
+          color: scheme.onSurface,
+          fontWeight: FontWeight.w600,
+          fontFamily: 'Inter',
+          fontFamilyFallback: const ['Noto Sans SC'],
+        ),
+        secondaryLabelStyle: const TextStyle(
+          color: accent,
+          fontWeight: FontWeight.w700,
+          fontFamily: 'Inter',
+          fontFamilyFallback: ['Noto Sans SC'],
+        ),
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) return Colors.white;
+          return dark ? const Color(0xFFC5CAD3) : Colors.white;
+        }),
+        trackColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) return accent;
+          return dark ? const Color(0xFF2C3441) : const Color(0xFFD5DAE1);
+        }),
+        trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
+      ),
+      progressIndicatorTheme: const ProgressIndicatorThemeData(color: accent),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: scheme.surface,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: scheme.outline.withValues(alpha: 0.3)),
+          borderSide: BorderSide(color: divider),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: scheme.outline.withValues(alpha: 0.25)),
+          borderSide: BorderSide(color: divider),
         ),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
@@ -108,11 +158,13 @@ class PruneTheme {
       ),
       cardTheme: CardThemeData(
         elevation: 0,
+        color: card,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         margin: EdgeInsets.zero,
       ),
-      snackBarTheme: const SnackBarThemeData(
+      snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
     );
   }
@@ -130,18 +182,20 @@ class PruneTheme {
 class Panel extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
+  final Color? color;
 
   const Panel({
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(20),
+    this.color,
   });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Material(
-      color: theme.cardColor,
+      color: color ?? theme.cardColor,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
         side: BorderSide(color: theme.dividerColor),
@@ -183,14 +237,50 @@ Color statusColor(String status) {
   }
 }
 
+String statusLabel(AppLocalizations l10n, String status) {
+  switch (status.toLowerCase()) {
+    case 'online':
+      return l10n.statusOnline;
+    case 'running':
+      return l10n.running;
+    case 'healthy':
+      return l10n.statusHealthy;
+    case 'passed':
+      return l10n.statusPassed;
+    case 'success':
+      return l10n.statusSuccess;
+    case 'degraded':
+      return l10n.statusDegraded;
+    case 'warning':
+      return l10n.statusWarning;
+    case 'paused':
+      return l10n.statusPaused;
+    case 'critical':
+      return l10n.statusCritical;
+    case 'error':
+      return l10n.statusError;
+    case 'faulted':
+      return l10n.statusFaulted;
+    case 'offline':
+      return l10n.statusOffline;
+    case 'info':
+      return l10n.statusInfo;
+    case 'stopped':
+      return l10n.statusStopped;
+    default:
+      return status;
+  }
+}
+
 class StatusPill extends StatelessWidget {
   final String label;
+  final String? tone;
 
-  const StatusPill({super.key, required this.label});
+  const StatusPill({super.key, required this.label, this.tone});
 
   @override
   Widget build(BuildContext context) {
-    final color = statusColor(label);
+    final color = statusColor(tone ?? label);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(

@@ -8,6 +8,22 @@ import '../theme.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/page_scaffold.dart';
 
+Widget pairedPanels(bool wide, Widget left, Widget right) {
+  if (!wide) {
+    return Column(children: [left, const SizedBox(height: 16), right]);
+  }
+  return IntrinsicHeight(
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(child: left),
+        const SizedBox(width: 16),
+        Expanded(child: right),
+      ],
+    ),
+  );
+}
+
 class DashboardPage extends StatelessWidget {
   const DashboardPage({super.key});
 
@@ -37,6 +53,7 @@ class DashboardPage extends StatelessWidget {
       children: [
         if (data.activeAlerts > 0) ...[
           Panel(
+            color: PruneTheme.warning.withValues(alpha: 0.1),
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             child: Row(
               children: [
@@ -67,48 +84,50 @@ class DashboardPage extends StatelessWidget {
                 : constraints.maxWidth > 560
                 ? 2
                 : 1;
-            return GridView.count(
-              crossAxisCount: columns,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: 12,
-              crossAxisSpacing: 12,
-              childAspectRatio: constraints.maxWidth > 560 ? 2.6 : 3.2,
+            const gap = 12.0;
+            final width =
+                (constraints.maxWidth - gap * (columns - 1)) / columns;
+            final cards = [
+              StatCard(
+                title: l10n.storagePools,
+                value: '${data.pools.length}',
+                subtitle:
+                    '${data.pools.where((p) => p.status == 'online').length} ${l10n.healthy}',
+                icon: Icons.dns_outlined,
+                color: PruneTheme.accent,
+              ),
+              StatCard(
+                title: l10n.totalStorage,
+                value: formatBytes(
+                  data.pools.fold(0, (sum, p) => sum + p.size),
+                ),
+                subtitle:
+                    '${formatBytes(data.pools.fold(0, (sum, p) => sum + p.used))} ${l10n.used}',
+                icon: Icons.storage_outlined,
+                color: PruneTheme.plum,
+              ),
+              StatCard(
+                title: l10n.shares,
+                value: '${data.shares.length}',
+                subtitle: '${data.apps.length} ${l10n.appsLower}',
+                icon: Icons.folder_shared_outlined,
+                color: PruneTheme.success,
+              ),
+              StatCard(
+                title: l10n.uptime,
+                value: formatUptime(data.uptimeSeconds),
+                subtitle: data.runningJobs == 0
+                    ? l10n.noJobsRunning
+                    : '${data.runningJobs} ${l10n.runningJobs}',
+                icon: Icons.schedule_outlined,
+                color: PruneTheme.warning,
+              ),
+            ];
+            return Wrap(
+              spacing: gap,
+              runSpacing: gap,
               children: [
-                StatCard(
-                  title: l10n.storagePools,
-                  value: '${data.pools.length}',
-                  subtitle:
-                      '${data.pools.where((p) => p.status == 'online').length} ${l10n.healthy}',
-                  icon: Icons.dns_outlined,
-                  color: PruneTheme.accent,
-                ),
-                StatCard(
-                  title: l10n.totalStorage,
-                  value: formatBytes(
-                    data.pools.fold(0, (sum, p) => sum + p.size),
-                  ),
-                  subtitle:
-                      '${formatBytes(data.pools.fold(0, (sum, p) => sum + p.used))} ${l10n.used}',
-                  icon: Icons.storage_outlined,
-                  color: PruneTheme.plum,
-                ),
-                StatCard(
-                  title: l10n.shares,
-                  value: '${data.shares.length}',
-                  subtitle: '${data.apps.length} ${l10n.appsLower}',
-                  icon: Icons.folder_shared_outlined,
-                  color: PruneTheme.success,
-                ),
-                StatCard(
-                  title: l10n.uptime,
-                  value: formatUptime(data.uptimeSeconds),
-                  subtitle: data.runningJobs == 0
-                      ? l10n.noJobsRunning
-                      : '${data.runningJobs} ${l10n.runningJobs}',
-                  icon: Icons.schedule_outlined,
-                  color: PruneTheme.warning,
-                ),
+                for (final card in cards) SizedBox(width: width, child: card),
               ],
             );
           },
@@ -117,20 +136,10 @@ class DashboardPage extends StatelessWidget {
         LayoutBuilder(
           builder: (context, constraints) {
             final wide = constraints.maxWidth > 760;
-            final resources = ResourcePanel(data: data);
-            final storage = StorageSummaryPanel(data: data);
-            if (!wide) {
-              return Column(
-                children: [resources, const SizedBox(height: 16), storage],
-              );
-            }
-            return Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(child: resources),
-                const SizedBox(width: 16),
-                Expanded(child: storage),
-              ],
+            return pairedPanels(
+              wide,
+              ResourcePanel(data: data),
+              StorageSummaryPanel(data: data),
             );
           },
         ),
@@ -138,20 +147,10 @@ class DashboardPage extends StatelessWidget {
         LayoutBuilder(
           builder: (context, constraints) {
             final wide = constraints.maxWidth > 760;
-            final apps = AppsSummaryPanel(data: data);
-            final disks = DisksSummaryPanel(data: data);
-            if (!wide) {
-              return Column(
-                children: [apps, const SizedBox(height: 16), disks],
-              );
-            }
-            return Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(child: apps),
-                const SizedBox(width: 16),
-                Expanded(child: disks),
-              ],
+            return pairedPanels(
+              wide,
+              AppsSummaryPanel(data: data),
+              DisksSummaryPanel(data: data),
             );
           },
         ),
@@ -235,7 +234,10 @@ class StorageSummaryPanel extends StatelessWidget {
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                 ),
-                StatusPill(label: pool.status),
+                StatusPill(
+                  label: statusLabel(l10n, pool.status),
+                  tone: pool.status,
+                ),
               ],
             ),
             const SizedBox(height: 8),

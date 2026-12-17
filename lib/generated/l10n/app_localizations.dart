@@ -1350,6 +1350,84 @@ abstract class AppLocalizations {
   /// In en_GB, this message translates to:
   /// **'Connect a UPS in TrueNAS to monitor power events.'**
   String get noUpsConfigured;
+
+  /// No description provided for @statusOnline.
+  ///
+  /// In en_GB, this message translates to:
+  /// **'Online'**
+  String get statusOnline;
+
+  /// No description provided for @statusHealthy.
+  ///
+  /// In en_GB, this message translates to:
+  /// **'Healthy'**
+  String get statusHealthy;
+
+  /// No description provided for @statusPassed.
+  ///
+  /// In en_GB, this message translates to:
+  /// **'Passed'**
+  String get statusPassed;
+
+  /// No description provided for @statusSuccess.
+  ///
+  /// In en_GB, this message translates to:
+  /// **'Success'**
+  String get statusSuccess;
+
+  /// No description provided for @statusDegraded.
+  ///
+  /// In en_GB, this message translates to:
+  /// **'Degraded'**
+  String get statusDegraded;
+
+  /// No description provided for @statusWarning.
+  ///
+  /// In en_GB, this message translates to:
+  /// **'Warning'**
+  String get statusWarning;
+
+  /// No description provided for @statusPaused.
+  ///
+  /// In en_GB, this message translates to:
+  /// **'Paused'**
+  String get statusPaused;
+
+  /// No description provided for @statusCritical.
+  ///
+  /// In en_GB, this message translates to:
+  /// **'Critical'**
+  String get statusCritical;
+
+  /// No description provided for @statusError.
+  ///
+  /// In en_GB, this message translates to:
+  /// **'Error'**
+  String get statusError;
+
+  /// No description provided for @statusFaulted.
+  ///
+  /// In en_GB, this message translates to:
+  /// **'Faulted'**
+  String get statusFaulted;
+
+  /// No description provided for @statusOffline.
+  ///
+  /// In en_GB, this message translates to:
+  /// **'Offline'**
+  String get statusOffline;
+
+  /// No description provided for @statusInfo.
+  ///
+  /// In en_GB, this message translates to:
+  /// **'Info'**
+  String get statusInfo;
+
+  /// No description provided for @statusStopped.
+  ///
+  /// In en_GB, this message translates to:
+  /// **'Stopped'**
+  String get statusStopped;
 }
 
 class _AppLocalizationsDelegate

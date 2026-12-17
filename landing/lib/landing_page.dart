@@ -54,7 +54,9 @@ class LandingPage extends StatelessWidget {
                       FeatureGrid(wide: wide),
                       const SizedBox(height: 72),
                       DownloadSection(key: downloadSectionKey),
-                      const SizedBox(height: 72),
+                      const SizedBox(height: 36),
+                      const LandingFooter(),
+                      const SizedBox(height: 48),
                     ],
                   ),
                 ),
@@ -63,11 +65,13 @@ class LandingPage extends StatelessWidget {
           ),
         ],
       ),
-      floatingActionButton: wide ? null : FloatingActionButton.extended(
-        onPressed: () => launchUrl(Uri.parse(releasesUrl)),
-        icon: const Icon(Icons.download_rounded),
-        label: Text(l10n.download),
-      ),
+      floatingActionButton: wide
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: () => launchUrl(Uri.parse(releasesUrl)),
+              icon: const Icon(Icons.download_rounded),
+              label: Text(l10n.download),
+            ),
     );
   }
 }
@@ -85,31 +89,51 @@ class LandingHeader extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: Theme.of(context).cardColor,
-        border: Border(bottom: BorderSide(color: Theme.of(context).dividerColor)),
+        border: Border(
+          bottom: BorderSide(color: Theme.of(context).dividerColor),
+        ),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 1180),
-          child: Row(
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: Image.asset('assets/icon/icon-1024.png', width: 32, height: 32),
-              ),
-              const SizedBox(width: 10),
-              Text('Prune', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-              const Spacer(),
-              ThemeMenu(controller: controller),
-              const SizedBox(width: 8),
-              LanguageMenu(controller: controller),
-              const SizedBox(width: 8),
-              TextButton.icon(
-                onPressed: () => launchUrl(Uri.parse(sourceUrl)),
-                icon: const Icon(Icons.code_rounded, size: 18),
-                label: Text(l10n.source),
-              ),
-            ],
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final tight = constraints.maxWidth < 720;
+              return Row(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: Image.asset(
+                      'assets/icon/icon-1024.png',
+                      width: 32,
+                      height: 32,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Text(
+                    'Prune',
+                    style: Theme.of(context).textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                  const Spacer(),
+                  ThemeMenu(controller: controller),
+                  LanguageMenu(controller: controller),
+                  if (tight)
+                    IconButton(
+                      tooltip: l10n.source,
+                      onPressed: () => launchUrl(Uri.parse(sourceUrl)),
+                      icon: const Icon(Icons.code_rounded),
+                    )
+                  else
+                    TextButton.icon(
+                      onPressed: () => launchUrl(Uri.parse(sourceUrl)),
+                      icon: const Icon(Icons.code_rounded, size: 18),
+                      label: Text(l10n.source),
+                    ),
+                ],
+              );
+            },
           ),
         ),
       ),
@@ -137,7 +161,10 @@ class ThemeMenu extends StatelessWidget {
       initialValue: controller.themeChoice,
       onSelected: controller.setTheme,
       itemBuilder: (context) => labels.entries
-          .map((entry) => PopupMenuItem(value: entry.key, child: Text(entry.value)))
+          .map(
+            (entry) =>
+                PopupMenuItem(value: entry.key, child: Text(entry.value)),
+          )
           .toList(),
     );
   }
@@ -164,7 +191,10 @@ class LanguageMenu extends StatelessWidget {
       icon: const Icon(Icons.translate_rounded),
       onSelected: controller.setLocale,
       itemBuilder: (context) => languages.entries
-          .map((entry) => PopupMenuItem(value: entry.key, child: Text(entry.value)))
+          .map(
+            (entry) =>
+                PopupMenuItem(value: entry.key, child: Text(entry.value)),
+          )
           .toList(),
     );
   }
@@ -185,17 +215,35 @@ class HeroCopy extends StatelessWidget {
           decoration: BoxDecoration(
             color: theme.colorScheme.primary.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: theme.colorScheme.primary.withValues(alpha: 0.25)),
+            border: Border.all(
+              color: theme.colorScheme.primary.withValues(alpha: 0.25),
+            ),
           ),
-          child: Text(l10n.localTitle, style: TextStyle(color: theme.colorScheme.primary, fontWeight: FontWeight.w700)),
+          child: Text(
+            l10n.localTitle,
+            style: TextStyle(
+              color: theme.colorScheme.primary,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
         ),
         const SizedBox(height: 22),
         Text(
           l10n.tagline,
-          style: theme.textTheme.displaySmall?.copyWith(fontWeight: FontWeight.w800, height: 1.05, letterSpacing: -1.2),
+          style: theme.textTheme.displaySmall?.copyWith(
+            fontWeight: FontWeight.w800,
+            height: 1.05,
+            letterSpacing: -1.2,
+          ),
         ),
         const SizedBox(height: 18),
-        Text(l10n.intro, style: theme.textTheme.titleMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant, height: 1.5)),
+        Text(
+          l10n.intro,
+          style: theme.textTheme.titleMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+            height: 1.5,
+          ),
+        ),
         const SizedBox(height: 28),
         Wrap(
           spacing: 12,
@@ -235,7 +283,11 @@ class ShowcaseVisual extends StatelessWidget {
         borderRadius: BorderRadius.circular(28),
         border: Border.all(color: theme.dividerColor),
         boxShadow: [
-          BoxShadow(color: Colors.black.withValues(alpha: 0.18), blurRadius: 40, offset: const Offset(0, 24)),
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.18),
+            blurRadius: 40,
+            offset: const Offset(0, 24),
+          ),
         ],
       ),
       padding: const EdgeInsets.all(14),
@@ -248,31 +300,61 @@ class ShowcaseVisual extends StatelessWidget {
                   width: 11,
                   height: 11,
                   margin: const EdgeInsets.only(right: 7),
-                  decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+                  decoration: BoxDecoration(
+                    color: color,
+                    shape: BoxShape.circle,
+                  ),
                 ),
               const Spacer(),
-              Icon(Icons.lock_outline_rounded, size: 15, color: theme.colorScheme.onSurfaceVariant),
+              Icon(
+                Icons.lock_outline_rounded,
+                size: 15,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ],
           ),
           const SizedBox(height: 14),
           ClipRRect(
             borderRadius: BorderRadius.circular(18),
-            child: Image.asset('assets/showcase-dashboard.png', fit: BoxFit.cover),
+            child: Image.asset(
+              'assets/showcase-dashboard.png',
+              fit: BoxFit.cover,
+            ),
           ),
           const SizedBox(height: 14),
           Row(
             children: [
-              Expanded(child: StatusPill(icon: Icons.storage_rounded, label: l10n.heroPool)),
+              Expanded(
+                child: StatusPill(
+                  icon: Icons.storage_rounded,
+                  label: l10n.heroPool,
+                ),
+              ),
               const SizedBox(width: 8),
-              Expanded(child: StatusPill(icon: Icons.space_dashboard_rounded, label: l10n.heroStorage)),
+              Expanded(
+                child: StatusPill(
+                  icon: Icons.space_dashboard_rounded,
+                  label: l10n.heroStorage,
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 8),
           Row(
             children: [
-              Expanded(child: StatusPill(icon: Icons.history_rounded, label: l10n.heroSnapshots)),
+              Expanded(
+                child: StatusPill(
+                  icon: Icons.history_rounded,
+                  label: l10n.heroSnapshots,
+                ),
+              ),
               const SizedBox(width: 8),
-              Expanded(child: StatusPill(icon: Icons.apps_rounded, label: l10n.heroApps)),
+              Expanded(
+                child: StatusPill(
+                  icon: Icons.apps_rounded,
+                  label: l10n.heroApps,
+                ),
+              ),
             ],
           ),
         ],
@@ -301,7 +383,14 @@ class StatusPill extends StatelessWidget {
         children: [
           Icon(icon, size: 16, color: theme.colorScheme.primary),
           const SizedBox(width: 6),
-          Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.labelLarge)),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.labelLarge,
+            ),
+          ),
         ],
       ),
     );
@@ -322,14 +411,34 @@ class FeatureGrid extends StatelessWidget {
       (Icons.apps_rounded, l10n.appsTitle, l10n.appsBody),
       (Icons.home_rounded, l10n.localTitle, l10n.localBody),
     ];
-    return GridView.count(
-      crossAxisCount: wide ? 2 : 1,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      mainAxisSpacing: 16,
-      crossAxisSpacing: 16,
-      childAspectRatio: wide ? 2.7 : 2.1,
-      children: [for (final feature in features) FeatureCard(icon: feature.$1, title: feature.$2, body: feature.$3)],
+    final cards = [
+      for (final feature in features)
+        FeatureCard(icon: feature.$1, title: feature.$2, body: feature.$3),
+    ];
+    if (!wide) {
+      return Column(
+        children: [
+          for (var i = 0; i < cards.length; i++) ...[
+            if (i > 0) const SizedBox(height: 16),
+            cards[i],
+          ],
+        ],
+      );
+    }
+    return Column(
+      children: [
+        for (var i = 0; i < cards.length; i += 2) ...[
+          if (i > 0) const SizedBox(height: 16),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: cards[i]),
+              const SizedBox(width: 16),
+              Expanded(child: cards[i + 1]),
+            ],
+          ),
+        ],
+      ],
     );
   }
 }
@@ -339,7 +448,12 @@ class FeatureCard extends StatelessWidget {
   final String title;
   final String body;
 
-  const FeatureCard({super.key, required this.icon, required this.title, required this.body});
+  const FeatureCard({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.body,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -364,11 +478,45 @@ class FeatureCard extends StatelessWidget {
             child: Icon(icon, color: theme.colorScheme.primary),
           ),
           const SizedBox(height: 18),
-          Text(title, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+          Text(
+            title,
+            style: theme.textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
           const SizedBox(height: 8),
-          Text(body, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant, height: 1.45)),
+          Text(
+            body,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+              height: 1.45,
+            ),
+          ),
         ],
       ),
+    );
+  }
+}
+
+class LandingFooter extends StatelessWidget {
+  const LandingFooter({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final muted = theme.textTheme.bodyMedium?.copyWith(
+      color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
+    );
+    return Row(
+      children: [
+        Expanded(child: Text(l10n.localBody, style: muted)),
+        TextButton.icon(
+          onPressed: () => launchUrl(Uri.parse(sourceUrl)),
+          icon: const Icon(Icons.code_rounded, size: 18),
+          label: Text(l10n.source),
+        ),
+      ],
     );
   }
 }
@@ -384,7 +532,11 @@ class _DownloadSectionState extends State<DownloadSection> {
   late final Future<List<ReleaseAsset>> assets = loadAssets();
 
   Future<List<ReleaseAsset>> loadAssets() async {
-    final response = await http.get(Uri.parse('https://gitlab.com/api/v4/projects/90397877/releases?per_page=1'));
+    final response = await http.get(
+      Uri.parse(
+        'https://gitlab.com/api/v4/projects/90397877/releases?per_page=1',
+      ),
+    );
     if (response.statusCode != 200) return [];
     final releases = jsonDecode(response.body) as List<dynamic>;
     if (releases.isEmpty) return [];
@@ -393,7 +545,11 @@ class _DownloadSectionState extends State<DownloadSection> {
       for (final link in links)
         ReleaseAsset(
           name: link['name'] as String? ?? '',
-          url: assetUrl(link['direct_asset_path'] as String? ?? link['url'] as String? ?? ''),
+          url: assetUrl(
+            link['direct_asset_path'] as String? ??
+                link['url'] as String? ??
+                '',
+          ),
         ),
     ].where((asset) => asset.name.isNotEmpty && asset.url.isNotEmpty).toList();
   }
@@ -419,7 +575,12 @@ class _DownloadSectionState extends State<DownloadSection> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(l10n.download, style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800)),
+          Text(
+            l10n.download,
+            style: theme.textTheme.headlineMedium?.copyWith(
+              fontWeight: FontWeight.w800,
+            ),
+          ),
           const SizedBox(height: 18),
           FutureBuilder<List<ReleaseAsset>>(
             future: assets,
@@ -430,7 +591,12 @@ class _DownloadSectionState extends State<DownloadSection> {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(l10n.noReleases, style: TextStyle(color: theme.colorScheme.onSurfaceVariant)),
+                    Text(
+                      l10n.noReleases,
+                      style: TextStyle(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
                     const SizedBox(height: 14),
                     ReleaseButton(name: l10n.releaseNotes, url: releasesUrl),
                   ],
@@ -440,7 +606,8 @@ class _DownloadSectionState extends State<DownloadSection> {
                 spacing: 10,
                 runSpacing: 10,
                 children: [
-                  for (final asset in items) ReleaseButton(name: asset.name, url: asset.url),
+                  for (final asset in items)
+                    ReleaseButton(name: asset.name, url: asset.url),
                   ReleaseButton(name: l10n.releaseNotes, url: releasesUrl),
                 ],
               );
