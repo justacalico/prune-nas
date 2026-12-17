@@ -207,5 +207,18 @@
   "confirmVmDeleteBody": "Deleting this VM permanently deletes every virtual disk attached to it.",
   "upsConfigured": "UPS configured",
   "upsNotConfigured": "No UPS configured",
-  "noUpsConfigured": "Connect a UPS in TrueNAS to monitor power events."
+  "noUpsConfigured": "Connect a UPS in TrueNAS to monitor power events.",
+  "statusOnline": "Online",
+  "statusHealthy": "Healthy",
+  "statusPassed": "Passed",
+  "statusSuccess": "Success",
+  "statusDegraded": "Degraded",
+  "statusWarning": "Warning",
+  "statusPaused": "Paused",
+  "statusCritical": "Critical",
+  "statusError": "Error",
+  "statusFaulted": "Faulted",
+  "statusOffline": "Offline",
+  "statusInfo": "Info",
+  "statusStopped": "Stopped"
 }

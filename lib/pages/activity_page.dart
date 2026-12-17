@@ -50,7 +50,10 @@ class ActivityPage extends StatelessWidget {
                         ),
                       ),
                       StatusPill(
-                        label: item.running ? l10n.running : item.level,
+                        label: item.running
+                            ? l10n.running
+                            : statusLabel(l10n, item.level),
+                        tone: item.running ? 'running' : item.level,
                       ),
                     ],
                   ),

@@ -114,7 +114,10 @@ class AppCard extends StatelessWidget {
                   ],
                 ),
               ),
-              StatusPill(label: app.status),
+              StatusPill(
+                label: statusLabel(l10n, app.status),
+                tone: app.status,
+              ),
             ],
           ),
           const SizedBox(height: 10),

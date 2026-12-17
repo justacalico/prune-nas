@@ -655,4 +655,43 @@ class AppLocalizationsGa extends AppLocalizations {
   @override
   String get noUpsConfigured =>
       'Ceangail UPS in TrueNAS chun imeachtaí cumhachta a mhonatóiriú.';
+
+  @override
+  String get statusOnline => 'Ar líne';
+
+  @override
+  String get statusHealthy => 'Folláin';
+
+  @override
+  String get statusPassed => 'Pasáilte';
+
+  @override
+  String get statusSuccess => 'D\'éirigh leis';
+
+  @override
+  String get statusDegraded => 'Díghrádaithe';
+
+  @override
+  String get statusWarning => 'Rabhadh';
+
+  @override
+  String get statusPaused => 'Curtha ar sos';
+
+  @override
+  String get statusCritical => 'Criticiúil';
+
+  @override
+  String get statusError => 'Earráid';
+
+  @override
+  String get statusFaulted => 'Lochtach';
+
+  @override
+  String get statusOffline => 'As líne';
+
+  @override
+  String get statusInfo => 'Eolas';
+
+  @override
+  String get statusStopped => 'Stoptha';
 }

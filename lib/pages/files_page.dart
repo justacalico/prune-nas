@@ -61,11 +61,15 @@ class FilesPage extends StatelessWidget {
       onRefresh: () => state.refreshFiles(),
       actions: [
         OutlinedButton.icon(
+          onPressed: () => createFolder(context),
+          icon: const Icon(Icons.create_new_folder_outlined, size: 18),
+          label: Text(l10n.newFolder),
+        ),
+        OutlinedButton.icon(
           onPressed: state.uploadSelectedFile,
           icon: const Icon(Icons.upload_file_outlined, size: 18),
           label: Text(l10n.uploadFile),
         ),
-        const SizedBox(width: 8),
         FilledButton.icon(
           onPressed: () => downloadFromUrl(context),
           icon: const Icon(Icons.link, size: 18),
@@ -89,31 +93,15 @@ class FilesPage extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    Expanded(
-                      flex: 4,
-                      child: Text(
-                        l10n.name,
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                    ),
-                    Expanded(
-                      child: Text(
-                        l10n.size,
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                    ),
-                    Expanded(
-                      child: Text(
-                        l10n.modified,
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                    ),
-                    if (state.advancedMode)
+                    for (final label in [
+                      l10n.name,
+                      l10n.size,
+                      l10n.modified,
+                      if (state.advancedMode) l10n.permissions,
+                    ])
                       Expanded(
-                        child: Text(
-                          l10n.permissions,
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                        ),
+                        flex: label == l10n.name ? 4 : 1,
+                        child: Text(label, style: headerStyle(context)),
                       ),
                     const SizedBox(width: 96),
                   ],
@@ -125,25 +113,25 @@ class FilesPage extends StatelessWidget {
                   child: CircularProgressIndicator(),
                 )
               else
-                for (final file in state.files)
-                  FileRow(file: file, advanced: state.advancedMode),
+                for (var i = 0; i < state.files.length; i++) ...[
+                  if (i > 0)
+                    Divider(height: 1, color: Theme.of(context).dividerColor),
+                  FileRow(file: state.files[i], advanced: state.advancedMode),
+                ],
             ],
           ),
-        ),
-        const SizedBox(height: 16),
-        Wrap(
-          spacing: 8,
-          children: [
-            OutlinedButton.icon(
-              onPressed: () => createFolder(context),
-              icon: const Icon(Icons.create_new_folder_outlined, size: 18),
-              label: Text(l10n.newFolder),
-            ),
-          ],
         ),
       ],
     );
   }
+}
+
+TextStyle? headerStyle(BuildContext context) {
+  final theme = Theme.of(context);
+  return theme.textTheme.labelMedium?.copyWith(
+    color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
+    fontWeight: FontWeight.w700,
+  );
 }
 
 class FileRow extends StatelessWidget {

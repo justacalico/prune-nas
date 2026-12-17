@@ -657,4 +657,43 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get noUpsConfigured =>
       'Подключите ИБП в TrueNAS, чтобы отслеживать события питания.';
+
+  @override
+  String get statusOnline => 'В сети';
+
+  @override
+  String get statusHealthy => 'Исправно';
+
+  @override
+  String get statusPassed => 'Пройдено';
+
+  @override
+  String get statusSuccess => 'Успешно';
+
+  @override
+  String get statusDegraded => 'Деградация';
+
+  @override
+  String get statusWarning => 'Предупреждение';
+
+  @override
+  String get statusPaused => 'Пауза';
+
+  @override
+  String get statusCritical => 'Критично';
+
+  @override
+  String get statusError => 'Ошибка';
+
+  @override
+  String get statusFaulted => 'Сбой';
+
+  @override
+  String get statusOffline => 'Не в сети';
+
+  @override
+  String get statusInfo => 'Информация';
+
+  @override
+  String get statusStopped => 'Остановлено';
 }

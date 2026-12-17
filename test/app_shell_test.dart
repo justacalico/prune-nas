@@ -28,6 +28,15 @@ void main() {
     await finishSurfaceSize(tester);
   });
 
+  testWidgets('medium width dashboard lays out two stat columns', (
+    tester,
+  ) async {
+    await pumpPrune(tester, size: const Size(1100, 900));
+    expect(find.text('Dashboard'), findsNWidgets(2));
+    expect(find.text('Storage pools'), findsOneWidget);
+    await finishSurfaceSize(tester);
+  });
+
   testWidgets('sidebar row renders selected state', (tester) async {
     await tester.pumpWidget(
       MaterialApp(

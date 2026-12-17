@@ -69,7 +69,10 @@ class BackupsPage extends StatelessWidget {
                               ?.copyWith(fontWeight: FontWeight.w700),
                         ),
                       ),
-                      StatusPill(label: job.status),
+                      StatusPill(
+                        label: statusLabel(l10n, job.status),
+                        tone: job.status,
+                      ),
                     ],
                   ),
                   const SizedBox(height: 12),

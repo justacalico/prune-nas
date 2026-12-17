@@ -221,11 +221,16 @@ class PruneSidebar extends StatelessWidget {
                 itemCount: items.length,
                 itemBuilder: (context, row) {
                   final item = items[row];
-                  return SidebarRow(
-                    icon: row == index ? item.selectedIcon : item.icon,
-                    label: item.label(l10n),
-                    selected: row == index,
-                    onTap: () => onSelect(row),
+                  final startsGroup =
+                      row == 1 || row == 4 || row == 6 || row == 8 || row == 10;
+                  return Padding(
+                    padding: EdgeInsets.only(top: startsGroup ? 10 : 0),
+                    child: SidebarRow(
+                      icon: row == index ? item.selectedIcon : item.icon,
+                      label: item.label(l10n),
+                      selected: row == index,
+                      onTap: () => onSelect(row),
+                    ),
                   );
                 },
               ),
@@ -254,35 +259,32 @@ class SidebarRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final foreground = selected
+        ? scheme.primary
+        : scheme.onSurface.withValues(alpha: 0.78);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
       child: Material(
-        color: selected ? scheme.secondaryContainer : Colors.transparent,
+        color: selected
+            ? scheme.primary.withValues(alpha: 0.14)
+            : Colors.transparent,
         shape: const StadiumBorder(),
         child: InkWell(
           customBorder: const StadiumBorder(),
-          hoverColor: scheme.surfaceContainerHighest.withValues(alpha: 0.4),
+          hoverColor: scheme.primary.withValues(alpha: 0.08),
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             child: Row(
               children: [
-                Icon(
-                  icon,
-                  size: 20,
-                  color: selected
-                      ? scheme.onSecondaryContainer
-                      : scheme.onSurface.withValues(alpha: 0.7),
-                ),
+                Icon(icon, size: 20, color: foreground),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     label,
                     style: TextStyle(
                       fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                      color: selected
-                          ? scheme.onSecondaryContainer
-                          : scheme.onSurface.withValues(alpha: 0.82),
+                      color: foreground,
                     ),
                   ),
                 ),

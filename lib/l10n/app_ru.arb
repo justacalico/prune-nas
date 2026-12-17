@@ -207,5 +207,18 @@
   "confirmVmDeleteBody": "Удаление этой ВМ навсегда удалит все подключённые к ней виртуальные диски.",
   "upsConfigured": "ИБП настроен",
   "upsNotConfigured": "ИБП не настроен",
-  "noUpsConfigured": "Подключите ИБП в TrueNAS, чтобы отслеживать события питания."
+  "noUpsConfigured": "Подключите ИБП в TrueNAS, чтобы отслеживать события питания.",
+  "statusOnline": "В сети",
+  "statusHealthy": "Исправно",
+  "statusPassed": "Пройдено",
+  "statusSuccess": "Успешно",
+  "statusDegraded": "Деградация",
+  "statusWarning": "Предупреждение",
+  "statusPaused": "Пауза",
+  "statusCritical": "Критично",
+  "statusError": "Ошибка",
+  "statusFaulted": "Сбой",
+  "statusOffline": "Не в сети",
+  "statusInfo": "Информация",
+  "statusStopped": "Остановлено"
 }

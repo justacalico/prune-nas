@@ -635,4 +635,43 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get noUpsConfigured => '在 TrueNAS 中连接 UPS 后即可监控电源事件。';
+
+  @override
+  String get statusOnline => '在线';
+
+  @override
+  String get statusHealthy => '健康';
+
+  @override
+  String get statusPassed => '已通过';
+
+  @override
+  String get statusSuccess => '成功';
+
+  @override
+  String get statusDegraded => '降级';
+
+  @override
+  String get statusWarning => '警告';
+
+  @override
+  String get statusPaused => '已暂停';
+
+  @override
+  String get statusCritical => '严重';
+
+  @override
+  String get statusError => '错误';
+
+  @override
+  String get statusFaulted => '故障';
+
+  @override
+  String get statusOffline => '离线';
+
+  @override
+  String get statusInfo => '信息';
+
+  @override
+  String get statusStopped => '已停止';
 }
