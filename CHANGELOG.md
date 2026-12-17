@@ -2,6 +2,20 @@
 All notable changes to this project will be documented in this file. See [conventional commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 - - -
+## [v0.2.2](https://gitlab.com/HttpAnimations/prune-nas/compare/b2944682d2b42932cf2ff6fe449c462195faa58f..v0.2.2) - 2026-12-17
+#### Bug Fixes
+- 显示应用图标并收紧运行时间和卡片布局 - ([7f13cfe](https://gitlab.com/HttpAnimations/prune-nas/commit/7f13cfeec8f5be57fc05c3e8ff0464fde2437467)) - HttpAnimations
+#### Documentation
+- 在 README 加上版本徽章 - ([b294468](https://gitlab.com/HttpAnimations/prune-nas/commit/b2944682d2b42932cf2ff6fe449c462195faa58f)) - HttpAnimations
+
+- - -
+
+## [v0.2.1](https://gitlab.com/HttpAnimations/prune-nas/compare/3db3bf277e6cab526a7cb7cf4402116ce3868646..v0.2.1) - 2026-12-17
+#### Bug Fixes
+- 修复初始化 API 密钥配额失败 - ([3db3bf2](https://gitlab.com/HttpAnimations/prune-nas/commit/3db3bf277e6cab526a7cb7cf4402116ce3868646)) - Devin
+
+- - -
+
 ## [v0.2.0](https://gitlab.com/HttpAnimations/prune-nas/compare/1f63060bd0b79bb24b3bf43ef5225b07376cbbca..v0.2.0) - 2026-12-16
 #### Features
 - 支持可信自签名连接 - ([ee8c134](https://gitlab.com/HttpAnimations/prune-nas/commit/ee8c1348f6846d5fa4a3d6457a913ad7e0d437ec)) - HttpAnimations

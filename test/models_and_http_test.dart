@@ -184,6 +184,7 @@ void main() {
           'update_available': true,
           'web_url': 'https://app',
           'description': 'description',
+          'icon_url': 'https://example.test/icon.png',
         },
       ],
       'vms': [
@@ -350,6 +351,7 @@ void main() {
     expect(parsed.disks.single.smartStatus, 'passed');
     expect(parsed.shares.single.users.single, 'me');
     expect(parsed.apps.single.updateAvailable, isTrue);
+    expect(parsed.apps.single.iconUrl, 'https://example.test/icon.png');
     expect(parsed.vms.single.autostart, isTrue);
     expect(parsed.snapshots.single.recursive, isTrue);
     expect(parsed.replications.single.transport, 'ssh');

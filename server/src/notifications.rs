@@ -90,7 +90,7 @@ async fn send_test_email(state: &AppState, recipient: &str) -> Result<(), String
     let settings = state.settings.read().await.clone();
     let client = TrueNasClient::new(
         &settings.server_address,
-        &settings.owner_username,
+        settings.truenas_username(),
         &settings.api_key,
         &settings.certificate_fingerprint,
     )

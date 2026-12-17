@@ -46,7 +46,7 @@ pub async fn dashboard(state: &AppState) -> Value {
     }
     let client = match TrueNasClient::new(
         &settings.server_address,
-        &settings.owner_username,
+        settings.truenas_username(),
         &settings.api_key,
         &settings.certificate_fingerprint,
     ) {
@@ -157,6 +157,7 @@ pub async fn dashboard(state: &AppState) -> Value {
                 "update_available": boolean(&app, &["update_available", "upgrade_available"]),
                 "web_url": app_portal(&app, &settings.server_address),
                 "description": text(&metadata, &["description"]),
+                "icon_url": app_icon(&app),
             })
         })
         .collect::<Vec<_>>();
@@ -325,6 +326,23 @@ fn first_text(value: &Value, key: &str) -> String {
         .and_then(Value::as_str)
         .unwrap_or_default()
         .to_string()
+}
+
+fn app_icon(app: &Value) -> String {
+    let metadata = app.get("metadata").unwrap_or(&Value::Null);
+    let raw = {
+        let from_metadata = text(metadata, &["icon", "icon_url"]);
+        if from_metadata.is_empty() {
+            text(app, &["icon", "icon_url"])
+        } else {
+            from_metadata
+        }
+    };
+    if raw.starts_with("https://") || raw.starts_with("http://") {
+        raw
+    } else {
+        String::new()
+    }
 }
 
 fn app_portal(app: &Value, server_address: &str) -> String {
@@ -583,6 +601,18 @@ mod tests {
             "portals":{"Admin":"http://0.0.0.0:3000/","Web UI":"http://0.0.0.0:20910/"}
         });
         assert_eq!(first_text(&app["metadata"], "categories"), "sync");
+        assert_eq!(app_icon(&app), "");
+        let with_icon = json!({
+            "metadata":{"icon":"https://media.sys.truenas.net/apps/radarr/icons/icon.png"},
+        });
+        assert_eq!(
+            app_icon(&with_icon),
+            "https://media.sys.truenas.net/apps/radarr/icons/icon.png"
+        );
+        let top_level = json!({"icon_url":"http://nas.example/icon.svg"});
+        assert_eq!(app_icon(&top_level), "http://nas.example/icon.svg");
+        let relative = json!({"metadata":{"icon":"icons/icon.png"}});
+        assert_eq!(app_icon(&relative), "");
         assert_eq!(
             app_portal(&app, "https://nas.example"),
             "http://nas.example:20910/"

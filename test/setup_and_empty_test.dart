@@ -99,7 +99,9 @@ void main() {
     await tester.pumpAndSettle();
     await tapText(tester, 'Continue');
     expect(
-      find.text('Could not connect. Check the address and credentials.'),
+      find.text(
+        'Could not connect. Check the address and credentials. You may need to use https:// in the server address.',
+      ),
       findsOneWidget,
     );
     await finishSurfaceSize(tester);
@@ -144,7 +146,9 @@ void main() {
     await pumpPrune(tester, api: const ThrowingProbeApi());
     await tapText(tester, 'Continue');
     expect(
-      find.text('Could not connect. Check the address and credentials.'),
+      find.text(
+        'Could not connect. Check the address and credentials. You may need to use https:// in the server address.',
+      ),
       findsOneWidget,
     );
     await finishSurfaceSize(tester);

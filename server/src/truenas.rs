@@ -35,6 +35,18 @@ pub struct CertificateProbe {
     pub requires_trust: bool,
 }
 
+#[derive(Debug)]
+pub struct ApiKeyCredentials {
+    pub username: String,
+    pub key: String,
+}
+
+const SERVICE_USERNAME: &str = "prune";
+const SERVICE_FULL_NAME: &str = "Prune service account";
+const SERVICE_KEY_NAME: &str = "Prune service";
+const NO_LOGIN_SHELL: &str = "/usr/sbin/nologin";
+const EMPTY_HOME: &str = "/var/empty";
+
 impl TrueNasClient {
     pub fn new(
         server_address: &str,
@@ -291,38 +303,171 @@ impl TrueNasClient {
         password: &str,
         otp_token: Option<&str>,
         certificate_fingerprint: Option<&str>,
-    ) -> Result<String, TrueNasError> {
+    ) -> Result<ApiKeyCredentials, TrueNasError> {
         let endpoint = normalized_endpoint(server_address);
         let mut socket = connect(&endpoint, certificate_fingerprint).await?;
         let login = authenticate_password(&mut socket, username, password).await?;
+        let mut request_id = 2;
         if response_type(&login) == "OTP_REQUIRED" {
             let Some(token) = otp_token.filter(|value| !value.is_empty()) else {
                 return Err(TrueNasError::Api("a one-time password is required".into()));
             };
             let continued = rpc_call(
                 &mut socket,
-                2,
+                request_id,
                 "auth.login_ex_continue",
                 json!([{"mechanism":"OTP_TOKEN","otp_token":token,"login_options":{"user_info":false}}]),
             )
             .await?;
+            request_id += 1;
             ensure_success(&continued)?;
         } else {
             ensure_success(&login)?;
         }
-        let created = rpc_call(
-            &mut socket,
-            3,
-            "api_key.create",
-            json!([{"name":"Prune","username":username,"expires_at":null}]),
+        ensure_service_account(&mut socket, &mut request_id).await?;
+        let key = create_or_reset_service_key(&mut socket, &mut request_id).await?;
+        Ok(ApiKeyCredentials {
+            username: SERVICE_USERNAME.into(),
+            key,
+        })
+    }
+}
+
+async fn ensure_service_account(
+    socket: &mut Socket,
+    request_id: &mut i64,
+) -> Result<(), TrueNasError> {
+    let groups = rpc_call(
+        socket,
+        *request_id,
+        "group.query",
+        json!([[
+            ["group", "=", "builtin_administrators"],
+            ["local", "=", true]
+        ]]),
+    )
+    .await?;
+    *request_id += 1;
+    let admin_group = array(&groups).into_iter().next().ok_or_else(|| {
+        TrueNasError::Api("TrueNAS does not have the builtin administrators group".into())
+    })?;
+    let admin_group_id = integer(&admin_group, &["id"]);
+    let users = rpc_call(
+        socket,
+        *request_id,
+        "user.query",
+        json!([[["username", "=", SERVICE_USERNAME], ["local", "=", true]]]),
+    )
+    .await?;
+    *request_id += 1;
+    let Some(user) = array(&users).into_iter().next() else {
+        rpc_call(
+            socket,
+            *request_id,
+            "user.create",
+            json!([{
+                "username": SERVICE_USERNAME,
+                "full_name": SERVICE_FULL_NAME,
+                "group_create": true,
+                "groups": [admin_group_id],
+                "password_disabled": true,
+                "smb": false,
+                "shell": NO_LOGIN_SHELL,
+                "home": EMPTY_HOME,
+                "ssh_password_enabled": false,
+                "home_create": false
+            }]),
         )
         .await?;
-        created
+        *request_id += 1;
+        return Ok(());
+    };
+    if text(&user, &["full_name"]) != SERVICE_FULL_NAME {
+        return Err(TrueNasError::Api(format!(
+            "a TrueNAS user named {SERVICE_USERNAME} already exists; rename it before setting up Prune"
+        )));
+    }
+    let mut user_groups = array(user.get("groups").unwrap_or(&Value::Null));
+    let has_admin_group = user_groups
+        .iter()
+        .any(|group| group.as_i64() == Some(admin_group_id));
+    if !has_admin_group {
+        user_groups.push(json!(admin_group_id));
+    }
+    let service_ready = has_admin_group
+        && boolean(&user, &["password_disabled"])
+        && !boolean(&user, &["smb"])
+        && text(&user, &["shell"]) == NO_LOGIN_SHELL
+        && text(&user, &["home"]) == EMPTY_HOME
+        && !boolean(&user, &["ssh_password_enabled"]);
+    if !service_ready {
+        rpc_call(
+            socket,
+            *request_id,
+            "user.update",
+            json!([
+                integer(&user, &["id"]),
+                {
+                    "groups": user_groups,
+                    "password_disabled": true,
+                    "smb": false,
+                    "shell": NO_LOGIN_SHELL,
+                    "home": EMPTY_HOME,
+                    "ssh_password_enabled": false
+                }
+            ]),
+        )
+        .await?;
+        *request_id += 1;
+    }
+    Ok(())
+}
+
+async fn create_or_reset_service_key(
+    socket: &mut Socket,
+    request_id: &mut i64,
+) -> Result<String, TrueNasError> {
+    let keys = rpc_call(
+        socket,
+        *request_id,
+        "api_key.query",
+        json!([[["name", "=", SERVICE_KEY_NAME]]]),
+    )
+    .await?;
+    *request_id += 1;
+    if let Some(existing) = array(&keys).into_iter().next() {
+        if text(&existing, &["username"]) != SERVICE_USERNAME {
+            return Err(TrueNasError::Api(format!(
+                "a TrueNAS API key named {SERVICE_KEY_NAME} already belongs to another user"
+            )));
+        }
+        let updated = rpc_call(
+            socket,
+            *request_id,
+            "api_key.update",
+            json!([integer(&existing, &["id"]), {"reset": true}]),
+        )
+        .await?;
+        *request_id += 1;
+        return updated
             .get("key")
             .and_then(Value::as_str)
             .map(str::to_string)
-            .ok_or_else(|| TrueNasError::Api("TrueNAS did not return an API key".into()))
+            .ok_or_else(|| TrueNasError::Api("TrueNAS did not return an API key".into()));
     }
+    let created = rpc_call(
+        socket,
+        *request_id,
+        "api_key.create",
+        json!([{"name":SERVICE_KEY_NAME,"username":SERVICE_USERNAME,"expires_at":null}]),
+    )
+    .await?;
+    *request_id += 1;
+    created
+        .get("key")
+        .and_then(Value::as_str)
+        .map(str::to_string)
+        .ok_or_else(|| TrueNasError::Api("TrueNAS did not return an API key".into()))
 }
 
 async fn connect(
@@ -761,29 +906,116 @@ mod tests {
         assert_eq!(results[2][0]["name"], "tank");
     }
 
+    async fn provision_new_service_account(socket: &mut TestSocket) {
+        loop {
+            let request = read_request(socket).await;
+            let id = request["id"].as_i64().unwrap();
+            match request["method"].as_str().unwrap() {
+                "group.query" => {
+                    respond(
+                        socket,
+                        id,
+                        json!([{"id":40,"group":"builtin_administrators","roles":["FULL_ADMIN"]}]),
+                    )
+                    .await;
+                }
+                "user.query" => respond(socket, id, json!([])).await,
+                "user.create" => {
+                    let user = &request["params"][0];
+                    assert_eq!(user["username"], "prune");
+                    assert_eq!(user["full_name"], "Prune service account");
+                    assert_eq!(user["groups"], json!([40]));
+                    assert_eq!(user["password_disabled"], true);
+                    assert_eq!(user["smb"], false);
+                    assert_eq!(user["shell"], "/usr/sbin/nologin");
+                    respond(socket, id, json!({"id":72})).await;
+                }
+                "api_key.query" => respond(socket, id, json!([])).await,
+                "api_key.create" => {
+                    let key = &request["params"][0];
+                    assert_eq!(key["name"], "Prune service");
+                    assert_eq!(key["username"], "prune");
+                    respond(socket, id, json!({"id":24,"key":"24-secret"})).await;
+                    break;
+                }
+                method => panic!("unexpected provisioning method {method}"),
+            }
+        }
+    }
+
     #[tokio::test]
-    async fn create_api_key_uses_password_and_returns_key() {
+    async fn create_api_key_provisions_service_account_and_returns_key() {
         let endpoint = mock_server(|mut socket| {
             Box::pin(async move {
                 let auth = read_request(&mut socket).await;
                 assert_eq!(auth["params"][0]["mechanism"], "PASSWORD_PLAIN");
                 respond(&mut socket, 1, json!({"response_type":"SUCCESS"})).await;
-                let create = read_request(&mut socket).await;
-                assert_eq!(create["id"], 3);
-                assert_eq!(create["method"], "api_key.create");
-                respond(
-                    &mut socket,
-                    3,
-                    json!({"id":4,"name":"Prune","key":"4-secret"}),
-                )
-                .await;
+                provision_new_service_account(&mut socket).await;
             })
         })
         .await;
-        let key = TrueNasClient::create_api_key(&endpoint, "root", "password", None, None)
+        let credentials = TrueNasClient::create_api_key(&endpoint, "root", "password", None, None)
             .await
             .unwrap();
-        assert_eq!(key, "4-secret");
+        assert_eq!(credentials.username, "prune");
+        assert_eq!(credentials.key, "24-secret");
+    }
+
+    #[tokio::test]
+    async fn create_api_key_resets_existing_service_key() {
+        let endpoint = mock_server(|mut socket| {
+            Box::pin(async move {
+                read_request(&mut socket).await;
+                respond(&mut socket, 1, json!({"response_type":"SUCCESS"})).await;
+                loop {
+                    let request = read_request(&mut socket).await;
+                    let id = request["id"].as_i64().unwrap();
+                    match request["method"].as_str().unwrap() {
+                        "group.query" => {
+                            respond(&mut socket, id, json!([{"id":40}])).await;
+                        }
+                        "user.query" => {
+                            respond(
+                                &mut socket,
+                                id,
+                                json!([{
+                                    "id":72,
+                                    "full_name":"Prune service account",
+                                    "groups":[40],
+                                    "password_disabled":true,
+                                    "smb":false,
+                                    "shell":"/usr/sbin/nologin",
+                                    "home":"/var/empty",
+                                    "ssh_password_enabled":false
+                                }]),
+                            )
+                            .await;
+                        }
+                        "api_key.query" => {
+                            respond(
+                                &mut socket,
+                                id,
+                                json!([{"id":24,"username":"prune","name":"Prune service"}]),
+                            )
+                            .await;
+                        }
+                        "api_key.update" => {
+                            assert_eq!(request["params"][0], 24);
+                            assert_eq!(request["params"][1]["reset"], true);
+                            respond(&mut socket, id, json!({"id":24,"key":"24-reset"})).await;
+                            break;
+                        }
+                        method => panic!("unexpected existing service method {method}"),
+                    }
+                }
+            })
+        })
+        .await;
+        let credentials = TrueNasClient::create_api_key(&endpoint, "root", "password", None, None)
+            .await
+            .unwrap();
+        assert_eq!(credentials.username, "prune");
+        assert_eq!(credentials.key, "24-reset");
     }
 
     #[tokio::test]
@@ -796,16 +1028,16 @@ mod tests {
                 assert_eq!(otp["method"], "auth.login_ex_continue");
                 assert_eq!(otp["params"][0]["otp_token"], "123456");
                 respond(&mut socket, 2, json!({"response_type":"SUCCESS"})).await;
-                read_request(&mut socket).await;
-                respond(&mut socket, 3, json!({"key":"4-secret"})).await;
+                provision_new_service_account(&mut socket).await;
             })
         })
         .await;
-        let key =
+        let credentials =
             TrueNasClient::create_api_key(&endpoint, "root", "password", Some("123456"), None)
                 .await
                 .unwrap();
-        assert_eq!(key, "4-secret");
+        assert_eq!(credentials.username, "prune");
+        assert_eq!(credentials.key, "24-secret");
     }
 
     #[test]

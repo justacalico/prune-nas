@@ -1,5 +1,6 @@
 # Prune
 
+[![Version](https://img.shields.io/gitlab/v/release/HttpAnimations/prune-nas?label=version)](https://gitlab.com/HttpAnimations/prune-nas/-/releases)
 [![Pipeline](https://gitlab.com/HttpAnimations/prune-nas/badges/main/pipeline.svg)](https://gitlab.com/HttpAnimations/prune-nas/-/pipelines)
 [![Coverage](https://img.shields.io/badge/coverage-100%25-brightgreen)](https://gitlab.com/HttpAnimations/prune-nas/-/pipelines)
 [![License](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
