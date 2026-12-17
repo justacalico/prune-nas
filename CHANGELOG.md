@@ -2,6 +2,14 @@
 All notable changes to this project will be documented in this file. See [conventional commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 - - -
+## [v0.3.1](https://gitlab.com/HttpAnimations/prune-nas/compare/004e6e10abff08e473a913e91f04257f463de28e..v0.3.1) - 2026-12-17
+#### Bug Fixes
+- 补上状态文案的覆盖率 - ([7ac38b1](https://gitlab.com/HttpAnimations/prune-nas/commit/7ac38b170cd90a961ac7d26802492840e724abc4)) - HttpAnimations
+#### Chores
+- 同步 Rust 锁文件版本 - ([d0b9253](https://gitlab.com/HttpAnimations/prune-nas/commit/d0b925353ec11bcbbd2687f98126c2167cb1b271)) - HttpAnimations
+
+- - -
+
 ## [v0.3.0](https://gitlab.com/HttpAnimations/prune-nas/compare/4f2f46174aa20d1b80dc48a988036b40932f1946..v0.3.0) - 2026-12-17
 #### Features
 - 重做应用图标 - ([4f2f461](https://gitlab.com/HttpAnimations/prune-nas/commit/4f2f46174aa20d1b80dc48a988036b40932f1946)) - HttpAnimations
