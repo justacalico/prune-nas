@@ -215,6 +215,19 @@ List<String> localizedValues(AppLocalizations l10n) => [
   l10n.upsConfigured,
   l10n.upsNotConfigured,
   l10n.noUpsConfigured,
+  l10n.statusOnline,
+  l10n.statusHealthy,
+  l10n.statusPassed,
+  l10n.statusSuccess,
+  l10n.statusDegraded,
+  l10n.statusWarning,
+  l10n.statusPaused,
+  l10n.statusCritical,
+  l10n.statusError,
+  l10n.statusFaulted,
+  l10n.statusOffline,
+  l10n.statusInfo,
+  l10n.statusStopped,
 ];
 
 void main() {
