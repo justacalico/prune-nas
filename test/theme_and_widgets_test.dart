@@ -13,8 +13,15 @@ void main() {
     expect(formatBytes(3 * 1024 * 1024 * 1024), '3.0 GiB');
     expect(formatBytes(4 * 1024 * 1024 * 1024 * 1024), '4.0 TiB');
     expect(formatBytes(5 * 1024 * 1024 * 1024 * 1024 * 1024), '5.0 PiB');
+    expect(formatUptime(-5), '0m');
     expect(formatUptime(300), '5m');
     expect(formatUptime(3660), '1h 1m');
+    expect(formatUptime(86400), '1d');
+    expect(formatUptime(90000), '1d 1h');
+    expect(formatUptime(8 * 86400), '1w 1d');
+    expect(formatUptime(32 * 86400), '1mo 2d');
+    expect(formatUptime(400 * 86400), '1y 1mo');
+    expect(formatUptime(1535 * 3600 + 12 * 60), '2mo 3d');
     expect(statusColor('online'), PruneTheme.success);
     expect(statusColor('running'), PruneTheme.success);
     expect(statusColor('healthy'), PruneTheme.success);

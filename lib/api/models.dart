@@ -262,6 +262,7 @@ class AppInfo {
   final bool updateAvailable;
   final String webUrl;
   final String description;
+  final String iconUrl;
 
   const AppInfo({
     required this.id,
@@ -272,6 +273,7 @@ class AppInfo {
     required this.updateAvailable,
     required this.webUrl,
     required this.description,
+    this.iconUrl = '',
   });
 }
 

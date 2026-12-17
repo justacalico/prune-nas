@@ -5,6 +5,7 @@ import '../api/models.dart';
 import '../generated/l10n/app_localizations.dart';
 import '../prune_controller.dart';
 import '../theme.dart';
+import '../widgets/app_icon.dart';
 import '../widgets/page_scaffold.dart';
 
 class DashboardPage extends StatelessWidget {
@@ -275,12 +276,10 @@ class AppsSummaryPanel extends StatelessWidget {
             children: [
               for (final app in data.apps)
                 Chip(
-                  avatar: Icon(
-                    Icons.circle,
-                    size: 10,
-                    color: statusColor(app.status),
-                  ),
+                  avatar: AppIcon(url: app.iconUrl, name: app.name, size: 18),
                   label: Text(app.name),
+                  visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.only(left: 4, right: 2),
                 ),
             ],
           ),

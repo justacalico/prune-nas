@@ -389,6 +389,7 @@ AppInfo parseApp(Map<String, dynamic> json) => AppInfo(
   updateAvailable: json['update_available'] == true,
   webUrl: json['web_url'] as String? ?? '',
   description: json['description'] as String? ?? '',
+  iconUrl: json['icon_url'] as String? ?? '',
 );
 
 VmInfo parseVm(Map<String, dynamic> json) => VmInfo(
