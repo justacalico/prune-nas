@@ -6,6 +6,7 @@ import '../api/models.dart';
 import '../generated/l10n/app_localizations.dart';
 import '../prune_controller.dart';
 import '../theme.dart';
+import '../widgets/app_icon.dart';
 import '../widgets/operation_dialog.dart';
 import '../widgets/page_scaffold.dart';
 
@@ -59,14 +60,18 @@ class AppsPage extends StatelessWidget {
           LayoutBuilder(
             builder: (context, constraints) {
               final columns = constraints.maxWidth > 980 ? 2 : 1;
-              return GridView.count(
-                crossAxisCount: columns,
-                childAspectRatio: columns == 2 ? 1.9 : 2.4,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: 12,
-                crossAxisSpacing: 12,
-                children: [for (final app in apps) AppCard(app: app)],
+              final width =
+                  (constraints.maxWidth - (columns - 1) * 12) / columns;
+              return Wrap(
+                spacing: 12,
+                runSpacing: 12,
+                children: [
+                  for (final app in apps)
+                    SizedBox(
+                      width: width,
+                      child: AppCard(app: app),
+                    ),
+                ],
               );
             },
           ),
@@ -85,23 +90,13 @@ class AppCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final state = context.read<PruneController>();
     return Panel(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: statusColor(app.status).withValues(alpha: 0.13),
-                  borderRadius: BorderRadius.circular(13),
-                ),
-                child: Icon(
-                  Icons.widgets_outlined,
-                  color: statusColor(app.status),
-                ),
-              ),
+              AppIcon(url: app.iconUrl, name: app.name, size: 36),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -132,14 +127,7 @@ class AppCard extends StatelessWidget {
                   .withValues(alpha: 0.6),
             ),
           ),
-          if (app.updateAvailable) ...[
-            const SizedBox(height: 8),
-            Chip(
-              avatar: const Icon(Icons.arrow_upward, size: 15),
-              label: Text(l10n.updateAvailableShort),
-            ),
-          ],
-          const Spacer(),
+          const SizedBox(height: 10),
           Wrap(
             spacing: 8,
             runSpacing: 8,

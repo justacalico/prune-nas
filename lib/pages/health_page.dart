@@ -84,13 +84,15 @@ class HealthPage extends StatelessWidget {
                   children: [system, const SizedBox(height: 16), ups],
                 );
               }
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(child: system),
-                  const SizedBox(width: 16),
-                  Expanded(child: ups),
-                ],
+              return IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(child: system),
+                    const SizedBox(width: 16),
+                    Expanded(child: ups),
+                  ],
+                ),
               );
             },
           ),

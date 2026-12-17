@@ -336,8 +336,35 @@ String formatBytes(int bytes) {
 }
 
 String formatUptime(int seconds) {
-  final hours = seconds ~/ 3600;
-  final minutes = (seconds % 3600) ~/ 60;
+  if (seconds < 0) seconds = 0;
+  const minute = 60;
+  const hour = 60 * minute;
+  const day = 24 * hour;
+  const week = 7 * day;
+  const month = 30 * day;
+  const year = 365 * day;
+  if (seconds >= year) {
+    final years = seconds ~/ year;
+    final months = (seconds % year) ~/ month;
+    return months == 0 ? '${years}y' : '${years}y ${months}mo';
+  }
+  if (seconds >= month) {
+    final months = seconds ~/ month;
+    final days = (seconds % month) ~/ day;
+    return days == 0 ? '${months}mo' : '${months}mo ${days}d';
+  }
+  if (seconds >= week) {
+    final weeks = seconds ~/ week;
+    final days = (seconds % week) ~/ day;
+    return days == 0 ? '${weeks}w' : '${weeks}w ${days}d';
+  }
+  if (seconds >= day) {
+    final days = seconds ~/ day;
+    final hours = (seconds % day) ~/ hour;
+    return hours == 0 ? '${days}d' : '${days}d ${hours}h';
+  }
+  final hours = seconds ~/ hour;
+  final minutes = (seconds % hour) ~/ minute;
   if (hours <= 0) return '${minutes}m';
   return '${hours}h ${minutes}m';
 }
